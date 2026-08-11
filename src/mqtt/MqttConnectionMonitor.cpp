@@ -118,21 +118,25 @@ void MqttConnectionMonitor::handleConnect(mosquitto* mosq, void* userData, int r
     QMetaObject::invokeMethod(self, [self, accepted] { self->setOnline(accepted); });
 }
 
-void MqttConnectionMonitor::handleDisconnect(void* userData, const int resultCode)
+void MqttConnectionMonitor::handleDisconnect(mosquitto* mosq, void* userData, const int resultCode)
 {
+    Q_UNUSED(mosq)
     auto* self = static_cast<MqttConnectionMonitor*>(userData);
     qWarning() << "MqttConnectionMonitor: disconnected from MQTT broker:" << mosquitto_strerror(resultCode);
     QMetaObject::invokeMethod(self, [self] { self->setOnline(false); });
 }
 
-void MqttConnectionMonitor::handleLog(const int level, const char* str)
+void MqttConnectionMonitor::handleLog(mosquitto* mosq, void* userData, const int level, const char* str)
 {
+    Q_UNUSED(mosq)
+    Q_UNUSED(userData)
     if (level == MOSQ_LOG_ERR || level == MOSQ_LOG_WARNING)
         qWarning() << "MqttConnectionMonitor:" << str;
 }
 
-void MqttConnectionMonitor::handleMessage(void* userData, const mosquitto_message* message)
+void MqttConnectionMonitor::handleMessage(mosquitto* mosq, void* userData, const mosquitto_message* message)
 {
+    Q_UNUSED(mosq)
     const QString room = MqttTopic::roomFromStatusTopic(QString::fromUtf8(message->topic));
     if (room.isEmpty())
         return;

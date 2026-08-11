@@ -5,6 +5,8 @@
 #include <QDateTime>
 #include <QVariantMap>
 
+#include "ClimateHistoryStats.h"
+
 namespace
 {
     constexpr int kHistoryLimit = 500;

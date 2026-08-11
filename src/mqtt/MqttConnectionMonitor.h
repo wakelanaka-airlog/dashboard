@@ -35,9 +35,9 @@ signals:
 
 private:
     static void handleConnect(mosquitto* mosq, void* userData, int resultCode);
-    static void handleDisconnect(void* userData, int resultCode);
-    static void handleLog(int level, const char* str);
-    static void handleMessage(void* userData, const mosquitto_message* message);
+    static void handleDisconnect(mosquitto* mosq, void* userData, int resultCode);
+    static void handleLog(mosquitto* mosq, void* userData, int level, const char* str);
+    static void handleMessage(mosquitto* mosq, void* userData, const mosquitto_message* message);
 
     void setOnline(bool online);
     void recordRoomStatus(const QString& room, bool online);

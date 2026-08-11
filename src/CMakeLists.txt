@@ -41,3 +41,5 @@ target_link_libraries(dashboard_app PRIVATE
 target_link_libraries(dashboard_app PRIVATE
         -Wl,--no-as-needed dashboard_app_module -Wl,--as-needed
 )
+
+install(TARGETS dashboard_app RUNTIME DESTINATION bin)
