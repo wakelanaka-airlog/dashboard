@@ -42,11 +42,11 @@ QPair<QDateTime, QDateTime> HistoryRangeUtil::bounds(HistoryRange range, const Q
         start = end.addDays(-1);
         break;
     case HistoryRange::SevenDays:
-        end = flooredToDay(now);
+        end = flooredToDay(now).addDays(1);
         start = end.addDays(-7);
         break;
     case HistoryRange::ThirtyDays:
-        end = flooredToDay(now);
+        end = flooredToDay(now).addDays(1);
         start = end.addDays(-30);
         break;
     }

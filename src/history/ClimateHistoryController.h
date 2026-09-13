@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QTimer>
 #include <QVariantList>
 
 #include "ClimateHistoryPoint.h"
@@ -58,4 +59,5 @@ private:
     QVector<ClimateHistoryPoint> m_points;
     qint64 m_axisMinMs = 0;
     qint64 m_axisMaxMs = 0;
+    QTimer m_pollTimer;
 };

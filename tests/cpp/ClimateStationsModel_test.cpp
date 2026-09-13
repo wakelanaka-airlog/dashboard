@@ -100,6 +100,28 @@ private slots:
         QCOMPARE(model.data(outdoor, ClimateStationsModel::OnlineRole).toBool(), false);
     }
 
+    void stationForLocationReturnsMatchingStationAsAMap()
+    {
+        ClimateStationsModel model;
+        model.setStations(twoStations());
+
+        const QVariantMap outdoor = model.stationForLocation(QStringLiteral("NODE-03"));
+        QCOMPARE(outdoor.value(QStringLiteral("name")).toString(), QStringLiteral("Outdoor"));
+        QCOMPARE(outdoor.value(QStringLiteral("temperatureC")).toDouble(), 17.8);
+        QCOMPARE(outdoor.value(QStringLiteral("co2Ppm")).toInt(), 420);
+        QCOMPARE(outdoor.value(QStringLiteral("humidityPct")).toInt(), 71);
+        QCOMPARE(outdoor.value(QStringLiteral("online")).toBool(), false);
+        QCOMPARE(outdoor.value(QStringLiteral("lastSeenText")).toString(), QStringLiteral("14m ago"));
+    }
+
+    void stationForLocationReturnsEmptyMapWhenNotFound()
+    {
+        ClimateStationsModel model;
+        model.setStations(twoStations());
+
+        QVERIFY(model.stationForLocation(QStringLiteral("attic")).isEmpty());
+    }
+
     void roleNamesAreQmlFriendly()
     {
         ClimateStationsModel model;

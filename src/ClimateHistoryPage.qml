@@ -5,15 +5,26 @@ import QtCharts
 Rectangle {
     id: root
 
-    property string stationName: ""
     property string location: ""
-    property real temperatureC: 0
-    property int co2Ppm: 0
-    property real humidityPct: 0
-    property bool online: true
-    property string lastSeenText: ""
-
+    property var stationsModel: null
     property var controller: null
+
+   property int liveRevision: 0
+    Connections {
+        target: root.stationsModel
+        function onModelReset() { root.liveRevision++ }
+    }
+    readonly property var liveStation: {
+        root.liveRevision;
+        return root.stationsModel ? root.stationsModel.stationForLocation(root.location) : {}
+    }
+
+    readonly property string stationName: liveStation.name !== undefined ? liveStation.name : ""
+    readonly property real temperatureC: liveStation.temperatureC !== undefined ? liveStation.temperatureC : 0
+    readonly property int co2Ppm: liveStation.co2Ppm !== undefined ? liveStation.co2Ppm : 0
+    readonly property real humidityPct: liveStation.humidityPct !== undefined ? liveStation.humidityPct : 0
+    readonly property bool online: liveStation.online !== undefined ? liveStation.online : false
+    readonly property string lastSeenText: liveStation.lastSeenText !== undefined ? liveStation.lastSeenText : ""
 
     readonly property var rangeLabels: ["24H", "7D", "30D"]
     readonly property var metricTabs: [
@@ -71,7 +82,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: "‹"
                     color: Theme.textHi
-                    font.pixelSize: 20
+                    font.pixelSize: Theme.historyBackIconSize
                 }
 
                 MouseArea {
@@ -87,7 +98,7 @@ Rectangle {
                     text: root.stationName + " — " + root.location
                     color: Theme.textHi
                     font.family: Theme.fontSans
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.historyTitleSize
                     font.weight: Font.Bold
                 }
                 Text {
@@ -95,7 +106,7 @@ Rectangle {
                     text: (root.online ? "Online" : "Offline") + " · " + root.lastSeenText
                     color: Theme.textMid
                     font.family: Theme.fontMono
-                    font.pixelSize: 11
+                    font.pixelSize: Theme.historySubtitleSize
                 }
             }
 
@@ -115,14 +126,14 @@ Rectangle {
                         text: root.temperatureC.toFixed(1) + "°C"
                         color: Theme.textHi
                         font.family: Theme.fontMono
-                        font.pixelSize: 20
+                        font.pixelSize: Theme.historyCurrentValueSize
                         font.weight: Font.Bold
                     }
                     Text {
                         Layout.alignment: Qt.AlignRight
                         text: "Temp"
                         color: Theme.textLow
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.historyCurrentLabelSize
                     }
                 }
                 ColumnLayout {
@@ -133,14 +144,14 @@ Rectangle {
                         text: root.co2Ppm + " ppm"
                         color: root.co2Ppm >= Theme.co2WarnThreshold ? Theme.warn : Theme.textHi
                         font.family: Theme.fontMono
-                        font.pixelSize: 20
+                        font.pixelSize: Theme.historyCurrentValueSize
                         font.weight: Font.Bold
                     }
                     Text {
                         Layout.alignment: Qt.AlignRight
                         text: "CO₂"
                         color: Theme.textLow
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.historyCurrentLabelSize
                     }
                 }
                 ColumnLayout {
@@ -151,14 +162,14 @@ Rectangle {
                         text: root.humidityPct.toFixed(0) + "%"
                         color: Theme.textHi
                         font.family: Theme.fontMono
-                        font.pixelSize: 20
+                        font.pixelSize: Theme.historyCurrentValueSize
                         font.weight: Font.Bold
                     }
                     Text {
                         Layout.alignment: Qt.AlignRight
                         text: "RH"
                         color: Theme.textLow
-                        font.pixelSize: 9
+                        font.pixelSize: Theme.historyCurrentLabelSize
                     }
                 }
             }
@@ -184,7 +195,7 @@ Rectangle {
 
                     objectName: "historyRangeButton" + index
                     implicitWidth: rangeLabelText.implicitWidth + 32
-                    implicitHeight: 30
+                    implicitHeight: 44
                     radius: 6
                     border.width: 1
                     readonly property bool active: root.controller && root.controller.selectedRangeIndex === index
@@ -197,7 +208,7 @@ Rectangle {
                         text: rangeButton.modelData
                         color: rangeButton.active ? Theme.accent : Theme.textMid
                         font.family: Theme.fontMono
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.historyRangeButtonSize
                     }
 
                     MouseArea {
@@ -242,8 +253,8 @@ Rectangle {
 
                             objectName: "historyMetricTab" + index
                             implicitWidth: tabRow.implicitWidth + 28
-                            implicitHeight: 30
-                            radius: 15
+                            implicitHeight: 44
+                            radius: 22
                             border.width: 1
                             readonly property bool active: root.selectedMetricIndex === index
                             color: Theme.panelRaised
@@ -266,7 +277,7 @@ Rectangle {
                                     text: metricTab.modelData.label
                                     color: metricTab.active ? Theme.textHi : Theme.textMid
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.historyMetricTabSize
                                     font.weight: Font.DemiBold
                                 }
                             }
@@ -301,6 +312,7 @@ Rectangle {
                         format: chartView.isMultiDayRange ? "dd.MM" : "hh:mm"
                         labelsColor: Theme.textLow
                         labelsFont.family: Theme.fontMono
+                        labelsFont.pixelSize: Theme.historyAxisLabelSize
                         gridLineColor: Theme.stroke
                         lineVisible: false
                     }
@@ -315,6 +327,7 @@ Rectangle {
                         labelFormat: "%.0f"
                         labelsColor: Theme.textLow
                         labelsFont.family: Theme.fontMono
+                        labelsFont.pixelSize: Theme.historyAxisLabelSize
                         gridLineColor: Theme.stroke
                         lineVisible: false
                     }
@@ -327,10 +340,34 @@ Rectangle {
                         color: chartView.metricIndex === 0 ? Theme.accent
                             : (chartView.metricIndex === 1 ? Theme.warn : Theme.wet)
                         width: 2.5
+
+                        onHovered: (point, state) => {
+                            if (!state) {
+                                hoverOverlay.hide()
+                                return
+                            }
+
+                            const pos = chartView.mapToPosition(point, valueSeries)
+                            hoverOverlay.show(pos.x, pos.y, root.formatStatValue(point.y),
+                                Qt.formatDateTime(new Date(point.x), "dd.MM.yyyy hh:mm"))
+                        }
+                    }
+
+                    ChartHoverOverlay {
+                        id: hoverOverlay
+                        anchors.fill: parent
+                        accentColor: valueSeries.color
+                        plotTop: chartView.plotArea.top
+                        plotHeight: chartView.plotArea.height
+                        boundsWidth: chartView.width
                     }
 
                     function rebuild() {
                         valueSeries.clear();
+
+                        axisTime.min = new Date(root.controller.axisMinMs);
+                        axisTime.max = new Date(root.controller.axisMaxMs);
+                        axisTime.tickCount = root.controller.axisTickCount;
 
                         if (points.length === 0)
                             return;
@@ -351,10 +388,6 @@ Rectangle {
                             }
                             valueSeries.append(p.timestampMs, value);
                         }
-
-                        axisTime.min = new Date(root.controller.axisMinMs);
-                        axisTime.max = new Date(root.controller.axisMaxMs);
-                        axisTime.tickCount = root.controller.axisTickCount;
                     }
 
                     onPointsChanged: rebuild()
@@ -395,7 +428,7 @@ Rectangle {
 
                     objectName: "historyStatBox" + index
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 54
+                    Layout.preferredHeight: 76
                     color: Theme.panel
                     radius: 8
                     border.width: 1
@@ -409,7 +442,7 @@ Rectangle {
                         Text {
                             text: statBox.modelData.label
                             color: Theme.textLow
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.historyStatLabelSize
                             font.capitalization: Font.AllUppercase
                             font.letterSpacing: 0.5
                         }
@@ -418,7 +451,7 @@ Rectangle {
                             text: statBox.modelData.value
                             color: Theme.textHi
                             font.family: Theme.fontMono
-                            font.pixelSize: 17
+                            font.pixelSize: Theme.historyStatValueSize
                             font.weight: Font.DemiBold
                         }
                     }

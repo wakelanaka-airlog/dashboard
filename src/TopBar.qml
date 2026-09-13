@@ -41,7 +41,7 @@ Rectangle {
                     text: "Airlog"
                     color: Theme.textHi
                     font.family: Theme.fontSans
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.topBarBrandSize
                     font.weight: Font.Bold
                 }
                 Text {
@@ -49,7 +49,7 @@ Rectangle {
                     text: "Monitor"
                     color: Theme.textMid
                     font.family: Theme.fontSans
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.topBarBrandSize
                     font.weight: Font.Medium
                 }
             }
@@ -74,7 +74,7 @@ Rectangle {
                 text: Qt.formatDate(root.currentTime, "ddd dd MMM").toUpperCase()
                 color: Theme.textMid
                 font.family: Theme.fontMono
-                font.pixelSize: 13
+                font.pixelSize: Theme.topBarClockSize
             }
 
             Text {
@@ -83,7 +83,7 @@ Rectangle {
                 text: Qt.formatTime(root.currentTime, "hh:mm")
                 color: Theme.textHi
                 font.family: Theme.fontMono
-                font.pixelSize: 13
+                font.pixelSize: Theme.topBarClockSize
                 font.weight: Font.DemiBold
             }
         }

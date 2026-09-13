@@ -16,8 +16,8 @@ Rectangle {
 
     signal clicked()
 
-    implicitWidth: 300
-    implicitHeight: content.implicitHeight + 28
+    implicitWidth: content.implicitWidth + 48
+    implicitHeight: content.implicitHeight + 48
     color: Theme.panel
     radius: 8
     border.width: 1
@@ -31,15 +31,15 @@ Rectangle {
     ColumnLayout {
         id: content
         anchors.fill: parent
-        anchors.margins: 14
-        spacing: 10
+        anchors.margins: 24
+        spacing: 17
 
         Text {
             objectName: "tileStationName"
             text: root.stationName
             color: Theme.textHi
             font.family: Theme.fontSans
-            font.pixelSize: 13
+            font.pixelSize: Theme.tileStationNameSize
             font.weight: Font.DemiBold
         }
 
@@ -48,90 +48,90 @@ Rectangle {
             text: root.location
             color: Theme.textLow
             font.family: Theme.fontMono
-            font.pixelSize: 10
+            font.pixelSize: Theme.tileLocationSize
         }
 
         RowLayout {
             objectName: "tileMetricsRow"
             Layout.fillWidth: true
-            spacing: 14
+            spacing: 24
             opacity: root.online ? 1.0 : 0.4
 
             ColumnLayout {
-                spacing: 2
+                spacing: 3
                 RowLayout {
-                    spacing: 2
+                    spacing: 3
                     Text {
                         objectName: "tileTempValue"
                         text: root.temperatureC.toFixed(1)
                         color: Theme.textHi
                         font.family: Theme.fontMono
-                        font.pixelSize: 19
+                        font.pixelSize: Theme.tileMetricValueSize
                         font.weight: Font.DemiBold
                     }
                     Text {
                         objectName: "tileTempUnit"
                         text: "°C"
                         color: Theme.textLow
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.tileMetricUnitSize
                     }
                 }
                 Text {
                     text: "Temp"
                     color: Theme.textLow
-                    font.pixelSize: 9
+                    font.pixelSize: Theme.tileMetricLabelSize
                 }
             }
 
             ColumnLayout {
-                spacing: 2
+                spacing: 3
                 RowLayout {
-                    spacing: 2
+                    spacing: 3
                     Text {
                         objectName: "tileCo2Value"
                         text: String(root.co2Ppm)
                         color: root.co2Warn ? Theme.warn : Theme.textHi
                         font.family: Theme.fontMono
-                        font.pixelSize: 19
+                        font.pixelSize: Theme.tileMetricValueSize
                         font.weight: Font.DemiBold
                     }
                     Text {
                         objectName: "tileCo2Unit"
                         text: "ppm"
                         color: Theme.textLow
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.tileMetricUnitSize
                     }
                 }
                 Text {
                     text: "CO₂"
                     color: Theme.textLow
-                    font.pixelSize: 9
+                    font.pixelSize: Theme.tileMetricLabelSize
                 }
             }
 
             ColumnLayout {
-                spacing: 2
+                spacing: 3
                 RowLayout {
-                    spacing: 2
+                    spacing: 3
                     Text {
                         objectName: "tileHumidityValue"
                         text: String(root.humidityPct)
                         color: Theme.textHi
                         font.family: Theme.fontMono
-                        font.pixelSize: 19
+                        font.pixelSize: Theme.tileMetricValueSize
                         font.weight: Font.DemiBold
                     }
                     Text {
                         objectName: "tileHumidityUnit"
                         text: "%"
                         color: Theme.textLow
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.tileMetricUnitSize
                     }
                 }
                 Text {
                     text: "RH"
                     color: Theme.textLow
-                    font.pixelSize: 9
+                    font.pixelSize: Theme.tileMetricLabelSize
                 }
             }
         }
@@ -142,14 +142,14 @@ Rectangle {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: 10
 
             Rectangle {
                 objectName: "tileStatusDot"
                 Layout.alignment: Qt.AlignVCenter
-                width: 7
-                height: 7
-                radius: 3.5
+                width: 12
+                height: 12
+                radius: 6
                 color: root.online ? Theme.good : Theme.bad
             }
 
@@ -158,14 +158,14 @@ Rectangle {
                 text: root.online ? "Online" : "Offline"
                 color: root.online ? Theme.good : Theme.bad
                 font.family: Theme.fontSans
-                font.pixelSize: 11
+                font.pixelSize: Theme.tileStatusTextSize
                 font.weight: Font.DemiBold
             }
 
             Text {
                 text: "·"
                 color: Theme.textLow
-                font.pixelSize: 10
+                font.pixelSize: Theme.tileStatusMetaSize
             }
 
             Text {
@@ -173,7 +173,7 @@ Rectangle {
                 text: root.lastSeenText
                 color: Theme.textLow
                 font.family: Theme.fontMono
-                font.pixelSize: 10
+                font.pixelSize: Theme.tileStatusMetaSize
             }
 
             Item {

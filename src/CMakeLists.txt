@@ -22,6 +22,7 @@ qt_add_qml_module(dashboard_app_module
         ClimateStationTile.qml
         TopBar.qml
         DashboardPage.qml
+        ChartHoverOverlay.qml
         ClimateHistoryPage.qml
         Main.qml
 )
@@ -42,4 +43,8 @@ target_link_libraries(dashboard_app PRIVATE
         -Wl,--no-as-needed dashboard_app_module -Wl,--as-needed
 )
 
-install(TARGETS dashboard_app RUNTIME DESTINATION bin)
+install(TARGETS dashboard_app dashboard_app_module
+        RUNTIME DESTINATION bin
+        LIBRARY DESTINATION lib
+        ARCHIVE DESTINATION lib
+)

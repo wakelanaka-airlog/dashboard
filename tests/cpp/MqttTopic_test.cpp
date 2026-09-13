@@ -36,6 +36,19 @@ private slots:
         QVERIFY(MqttTopic::roomFromStatusTopic(QStringLiteral("wakelanaka-airlog/air-node/living_room/measurement"))
             .isEmpty());
     }
+
+    void extractsRoomFromWellFormedMeasurementTopic()
+    {
+        QCOMPARE(
+            MqttTopic::roomFromMeasurementTopic(QStringLiteral("wakelanaka-airlog/air-node/living_room/measurement")),
+            QStringLiteral("living_room"));
+    }
+
+    void measurementParserRejectsStatusTopic()
+    {
+        QVERIFY(MqttTopic::roomFromMeasurementTopic(QStringLiteral("wakelanaka-airlog/air-node/living_room/status"))
+            .isEmpty());
+    }
 };
 
 QTEST_MAIN(MqttTopic_test)

@@ -10,6 +10,7 @@
 namespace
 {
     constexpr int kHistoryLimit = 500;
+    constexpr int kPollIntervalMs = 20000;
 }
 
 ClimateHistoryController::ClimateHistoryController(RestApiConfig restConfig, QObject* parent)
@@ -23,6 +24,9 @@ ClimateHistoryController::ClimateHistoryController(RestApiConfig restConfig, QOb
                 emit pointsChanged();
                 emit statsChanged();
             });
+
+    m_pollTimer.setInterval(kPollIntervalMs);
+    connect(&m_pollTimer, &QTimer::timeout, this, &ClimateHistoryController::refresh);
 }
 
 QString ClimateHistoryController::room() const
@@ -36,6 +40,12 @@ void ClimateHistoryController::setRoom(const QString& room)
         return;
     m_room = room;
     emit roomChanged();
+
+    if (m_room.isEmpty())
+        m_pollTimer.stop();
+    else
+        m_pollTimer.start();
+
     refresh();
 }
 

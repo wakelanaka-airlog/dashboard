@@ -34,7 +34,7 @@ Rectangle {
             text: root.label
             color: Theme.textMid
             font.family: Theme.fontMono
-            font.pixelSize: 11
+            font.pixelSize: Theme.statusPillLabelSize
         }
     }
 }

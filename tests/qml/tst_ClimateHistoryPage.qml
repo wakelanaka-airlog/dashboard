@@ -44,20 +44,45 @@ TestCase {
     }
 
     Component {
+        id: stationsModelFixture
+        QtObject {
+            property var stations: ({})
+            signal modelReset()
+
+            function stationForLocation(location) {
+                return stations[location] !== undefined ? stations[location] : {}
+            }
+
+            function setStation(location, station) {
+                const updated = Object.assign({}, stations)
+                updated[location] = station
+                stations = updated
+                modelReset()
+            }
+        }
+    }
+
+    Component {
         id: signalSpy
         SignalSpy {
         }
     }
 
-    function stationProps(controller) {
-        return {
-            stationName: "Nursery",
+    function stationProps(controller, overrides) {
+        const stationsModel = createTemporaryObject(stationsModelFixture, testCase)
+        stationsModel.setStation("NODE-02", Object.assign({
+            name: "Nursery",
             location: "NODE-02",
             temperatureC: 24.1,
             co2Ppm: 1180,
             humidityPct: 62,
             online: true,
             lastSeenText: "12s ago",
+        }, overrides || {}))
+
+        return {
+            location: "NODE-02",
+            stationsModel: stationsModel,
             controller: controller,
         }
     }
@@ -72,11 +97,30 @@ TestCase {
     }
 
     function test_offlineHeaderShowsOfflineStatus() {
-        const props = stationProps(null)
-        props.online = false
-        props.lastSeenText = "14m ago"
+        const props = stationProps(null, {online: false, lastSeenText: "14m ago"})
         const page = createTemporaryObject(pageComponent, testCase, props)
         compare(findChild(page, "historySubtitle").text, "Offline · 14m ago")
+    }
+
+    function test_headerReflectsLiveModelUpdatesWithoutRecreatingThePage() {
+        const props = stationProps(null)
+        const page = createTemporaryObject(pageComponent, testCase, props)
+
+        compare(findChild(page, "historySubtitle").text, "Online · 12s ago")
+        compare(findChild(page, "historyCurrentTemp").text, "24.1°C")
+
+        props.stationsModel.setStation("NODE-02", {
+            name: "Nursery",
+            location: "NODE-02",
+            temperatureC: 25.0,
+            co2Ppm: 900,
+            humidityPct: 60,
+            online: true,
+            lastSeenText: "0s ago",
+        })
+
+        compare(findChild(page, "historySubtitle").text, "Online · 0s ago")
+        compare(findChild(page, "historyCurrentTemp").text, "25.0°C")
     }
 
     function test_rangeBarShowsMockupLabelsAndActiveButton() {

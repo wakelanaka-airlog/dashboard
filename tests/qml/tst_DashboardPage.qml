@@ -64,8 +64,7 @@ TestCase {
         mouseClick(tile)
 
         compare(spy.count, 1)
-        compare(spy.signalArguments[0][0], "Greenhouse")
-        compare(spy.signalArguments[0][1], "NODE-01")
+        compare(spy.signalArguments[0][0], "NODE-01")
     }
 
     Component {

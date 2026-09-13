@@ -73,3 +73,19 @@ int ClimateStationsModel::onlineCount() const
     return std::count_if(m_stations.cbegin(), m_stations.cend(),
                          [](const ClimateStation& s) { return s.online; });
 }
+
+QVariantMap ClimateStationsModel::stationForLocation(const QString& location) const
+{
+    const auto it = std::find_if(m_stations.cbegin(), m_stations.cend(),
+                                 [&location](const ClimateStation& s) { return s.location == location; });
+    if (it == m_stations.cend())
+        return {};
+
+    const QModelIndex stationIndex = index(static_cast<int>(std::distance(m_stations.cbegin(), it)), 0);
+    const QHash<int, QByteArray> roles = roleNames();
+
+    QVariantMap result;
+    for (auto roleIt = roles.constBegin(); roleIt != roles.constEnd(); ++roleIt)
+        result.insert(QString::fromUtf8(roleIt.value()), data(stationIndex, roleIt.key()));
+    return result;
+}

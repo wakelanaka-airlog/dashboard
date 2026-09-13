@@ -13,7 +13,8 @@ namespace
     constexpr int kKeepaliveSeconds = 15;
     constexpr int kReconnectDelayMinSeconds = 1;
     constexpr int kReconnectDelayMaxSeconds = 30;
-    constexpr const char* kStationTopicFilter = "wakelanaka-airlog/air-node/+/status";
+    constexpr const char* kStationStatusTopicFilter = "wakelanaka-airlog/air-node/+/status";
+    constexpr const char* kStationMeasurementTopicFilter = "wakelanaka-airlog/air-node/+/measurement";
     constexpr int kStationSubscribeQos = 1;
     constexpr const char* kOnlinePayload = "online";
 
@@ -91,8 +92,8 @@ void MqttConnectionMonitor::start()
     const int rc = mosquitto_connect_async(m_mosq, host.constData(), m_config.port, kKeepaliveSeconds);
     if (rc != MOSQ_ERR_SUCCESS)
     {
-        qWarning() << "MqttConnectionMonitor: mosquitto_connect_async() failed:" << mosquitto_strerror(rc);
-        return;
+        qWarning() << "MqttConnectionMonitor: mosquitto_connect_async() failed:" << mosquitto_strerror(rc)
+            << "- will keep retrying in the background";
     }
     mosquitto_loop_start(m_mosq);
 }
@@ -109,7 +110,8 @@ void MqttConnectionMonitor::handleConnect(mosquitto* mosq, void* userData, int r
     if (accepted)
     {
         qInfo() << "MqttConnectionMonitor: connected to MQTT broker";
-        mosquitto_subscribe(mosq, nullptr, kStationTopicFilter, kStationSubscribeQos);
+        mosquitto_subscribe(mosq, nullptr, kStationStatusTopicFilter, kStationSubscribeQos);
+        mosquitto_subscribe(mosq, nullptr, kStationMeasurementTopicFilter, kStationSubscribeQos);
     }
     else
     {
@@ -137,16 +139,22 @@ void MqttConnectionMonitor::handleLog(mosquitto* mosq, void* userData, const int
 void MqttConnectionMonitor::handleMessage(mosquitto* mosq, void* userData, const mosquitto_message* message)
 {
     Q_UNUSED(mosq)
-    const QString room = MqttTopic::roomFromStatusTopic(QString::fromUtf8(message->topic));
-    if (room.isEmpty())
-        return;
-
-    const QByteArray payload =
-        QByteArray::fromRawData(static_cast<const char*>(message->payload), message->payloadlen);
-    const bool online = payload == kOnlinePayload;
-
+    const QString topic = QString::fromUtf8(message->topic);
     auto* self = static_cast<MqttConnectionMonitor*>(userData);
-    QMetaObject::invokeMethod(self, [self, room, online] { self->recordRoomStatus(room, online); });
+
+    const QString statusRoom = MqttTopic::roomFromStatusTopic(topic);
+    if (!statusRoom.isEmpty())
+    {
+        const QByteArray payload =
+            QByteArray::fromRawData(static_cast<const char*>(message->payload), message->payloadlen);
+        const bool online = payload == kOnlinePayload;
+        QMetaObject::invokeMethod(self, [self, statusRoom, online] { self->recordRoomStatus(statusRoom, online); });
+        return;
+    }
+
+    const QString measurementRoom = MqttTopic::roomFromMeasurementTopic(topic);
+    if (!measurementRoom.isEmpty())
+        QMetaObject::invokeMethod(self, [self, measurementRoom] { self->recordRoomSeen(measurementRoom); });
 }
 
 void MqttConnectionMonitor::setOnline(bool online)
@@ -160,6 +168,11 @@ void MqttConnectionMonitor::setOnline(bool online)
 void MqttConnectionMonitor::recordRoomStatus(const QString& room, bool online)
 {
     m_onlineByRoom.insert(room, online);
+    recordRoomSeen(room);
+}
+
+void MqttConnectionMonitor::recordRoomSeen(const QString& room)
+{
     m_lastSeenByRoom.insert(room, QDateTime::currentDateTimeUtc());
     emit roomSeen(room);
 }

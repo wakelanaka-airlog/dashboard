@@ -31,27 +31,27 @@ private slots:
         QCOMPARE(HistoryRangeUtil::bounds(HistoryRange::TwentyFourHours, sampleNow()).first, expectedStart);
     }
 
-    void sevenDaysEndsAtTheFullDay()
+    void sevenDaysEndsAtTomorrowsMidnightSoTodaysReadingsAreIncluded()
     {
-        const QDateTime expectedEnd(QDate(2026, 8, 10), QTime(0, 0, 0), Qt::UTC);
+        const QDateTime expectedEnd(QDate(2026, 8, 11), QTime(0, 0, 0), Qt::UTC);
         QCOMPARE(HistoryRangeUtil::bounds(HistoryRange::SevenDays, sampleNow()).second, expectedEnd);
     }
 
-    void sevenDaysStartsSevenDaysBeforeItsFlooredEnd()
+    void sevenDaysStartsSevenDaysBeforeItsCeiledEnd()
     {
-        const QDateTime expectedStart(QDate(2026, 8, 3), QTime(0, 0, 0), Qt::UTC);
+        const QDateTime expectedStart(QDate(2026, 8, 4), QTime(0, 0, 0), Qt::UTC);
         QCOMPARE(HistoryRangeUtil::bounds(HistoryRange::SevenDays, sampleNow()).first, expectedStart);
     }
 
-    void thirtyDaysEndsAtTheFullDay()
+    void thirtyDaysEndsAtTomorrowsMidnightSoTodaysReadingsAreIncluded()
     {
-        const QDateTime expectedEnd(QDate(2026, 8, 10), QTime(0, 0, 0), Qt::UTC);
+        const QDateTime expectedEnd(QDate(2026, 8, 11), QTime(0, 0, 0), Qt::UTC);
         QCOMPARE(HistoryRangeUtil::bounds(HistoryRange::ThirtyDays, sampleNow()).second, expectedEnd);
     }
 
-    void thirtyDaysStartsThirtyDaysBeforeItsFlooredEnd()
+    void thirtyDaysStartsThirtyDaysBeforeItsCeiledEnd()
     {
-        const QDateTime expectedStart(QDate(2026, 7, 11), QTime(0, 0, 0), Qt::UTC);
+        const QDateTime expectedStart(QDate(2026, 7, 12), QTime(0, 0, 0), Qt::UTC);
         QCOMPARE(HistoryRangeUtil::bounds(HistoryRange::ThirtyDays, sampleNow()).first, expectedStart);
     }
 

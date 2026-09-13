@@ -8,8 +8,7 @@ Rectangle {
     property int onlineCount: 0
     property bool mqttOnline: true
 
-    signal stationSelected(string name, string location, real temperatureC, int co2Ppm, int humidityPct,
-                           bool online, string lastSeenText)
+    signal stationSelected(string location)
 
     color: Theme.frameBg
 
@@ -36,7 +35,7 @@ Rectangle {
                     text: "Climate Stations"
                     color: Theme.textMid
                     font.family: Theme.fontSans
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.climateSectionTitleSize
                     font.weight: Font.DemiBold
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 1
@@ -51,7 +50,7 @@ Rectangle {
                     text: root.onlineCount + " online"
                     color: Theme.accent
                     font.family: Theme.fontMono
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.climateSectionOnlineCountSize
                 }
             }
 
@@ -63,9 +62,9 @@ Rectangle {
                     id: climateStationsList
                     objectName: "climateStationsList"
                     anchors.fill: parent
-                    implicitHeight: 160
+                    implicitHeight: 265
                     orientation: ListView.Horizontal
-                    spacing: 14
+                    spacing: 24
                     clip: true
                     model: root.stationsModel
 
@@ -79,9 +78,7 @@ Rectangle {
                         online: model.online
                         lastSeenText: model.lastSeenText
 
-                        onClicked: root.stationSelected(model.name, model.location, model.temperatureC,
-                            model.co2Ppm, model.humidityPct, model.online,
-                            model.lastSeenText)
+                        onClicked: root.stationSelected(model.location)
                     }
                 }
 

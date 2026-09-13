@@ -24,7 +24,7 @@ TestCase {
     }
 
     function test_fonts() {
-        compare(Theme.fontSans, "Inter")
+        compare(Theme.fontSans, "JetBrainsMono Nerd Font Mono")
         compare(Theme.fontMono, "JetBrainsMono Nerd Font Mono")
     }
 

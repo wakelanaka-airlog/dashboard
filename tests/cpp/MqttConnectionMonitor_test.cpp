@@ -3,6 +3,18 @@
 
 #include "mqtt/MqttConnectionMonitor.h"
 
+namespace
+{
+    mosquitto_message toMessage(const QByteArray& topic, const QByteArray& payload)
+    {
+        mosquitto_message message{};
+        message.topic = const_cast<char*>(topic.constData());
+        message.payload = const_cast<void*>(static_cast<const void*>(payload.constData()));
+        message.payloadlen = payload.size();
+        return message;
+    }
+}
+
 class MqttConnectionMonitor_test : public QObject
 {
     Q_OBJECT
@@ -30,6 +42,77 @@ private slots:
 
         QCOMPARE(monitor.online(), false);
         QCOMPARE(onlineSpy.count(), 0);
+    }
+
+    void handleMessageOnStatusTopicRecordsOnlineAndLastSeen()
+    {
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+        const QByteArray topic = "wakelanaka-airlog/air-node/living_room/status";
+        const QByteArray payload = "online";
+        const mosquitto_message message = toMessage(topic, payload);
+
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &message);
+
+        QCOMPARE(monitor.onlineByRoom().value(QStringLiteral("living_room")), true);
+        QVERIFY(monitor.lastSeenByRoom().contains(QStringLiteral("living_room")));
+    }
+
+    void handleMessageOnStatusTopicWithOfflinePayloadRecordsOffline()
+    {
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+        const QByteArray topic = "wakelanaka-airlog/air-node/living_room/status";
+        const QByteArray payload = "offline";
+        const mosquitto_message message = toMessage(topic, payload);
+
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &message);
+
+        QCOMPARE(monitor.onlineByRoom().value(QStringLiteral("living_room"), true), false);
+    }
+
+    void handleMessageOnMeasurementTopicRecordsLastSeenButNotOnlineByRoom()
+    {
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+        const QByteArray topic = "wakelanaka-airlog/air-node/living_room/measurement";
+        const QByteArray payload = R"({"co2_ppm":612,"temperature_celsius":22.4,"humidity_percent":58.3})";
+        const mosquitto_message message = toMessage(topic, payload);
+
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &message);
+
+        QVERIFY(monitor.lastSeenByRoom().contains(QStringLiteral("living_room")));
+        QVERIFY(!monitor.onlineByRoom().contains(QStringLiteral("living_room")));
+    }
+
+    void handleMessageEmitsRoomSeenForBothStatusAndMeasurementTopics()
+    {
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+        QSignalSpy roomSeenSpy(&monitor, &MqttConnectionMonitor::roomSeen);
+
+        const QByteArray statusTopic = "wakelanaka-airlog/air-node/living_room/status";
+        const QByteArray statusPayload = "online";
+        const mosquitto_message statusMessage = toMessage(statusTopic, statusPayload);
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &statusMessage);
+
+        const QByteArray measurementTopic = "wakelanaka-airlog/air-node/living_room/measurement";
+        const QByteArray measurementPayload = "{}";
+        const mosquitto_message measurementMessage = toMessage(measurementTopic, measurementPayload);
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &measurementMessage);
+
+        QCOMPARE(roomSeenSpy.count(), 2);
+    }
+
+    void handleMessageOnUnrelatedTopicIsIgnored()
+    {
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+        QSignalSpy roomSeenSpy(&monitor, &MqttConnectionMonitor::roomSeen);
+        const QByteArray topic = "some/other/topic";
+        const QByteArray payload = "irrelevant";
+        const mosquitto_message message = toMessage(topic, payload);
+
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &message);
+
+        QVERIFY(monitor.onlineByRoom().isEmpty());
+        QVERIFY(monitor.lastSeenByRoom().isEmpty());
+        QCOMPARE(roomSeenSpy.count(), 0);
     }
 };
 

@@ -28,6 +28,8 @@ public:
 
     QHash<QString, QDateTime> lastSeenByRoom() const;
 
+    static void handleMessage(mosquitto* mosq, void* userData, const mosquitto_message* message);
+
 signals:
     void onlineChanged();
 
@@ -37,10 +39,10 @@ private:
     static void handleConnect(mosquitto* mosq, void* userData, int resultCode);
     static void handleDisconnect(mosquitto* mosq, void* userData, int resultCode);
     static void handleLog(mosquitto* mosq, void* userData, int level, const char* str);
-    static void handleMessage(mosquitto* mosq, void* userData, const mosquitto_message* message);
 
     void setOnline(bool online);
     void recordRoomStatus(const QString& room, bool online);
+    void recordRoomSeen(const QString& room);
 
     MqttBrokerConfig m_config;
     mosquitto* m_mosq = nullptr;

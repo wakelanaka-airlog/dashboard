@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Window
 
 ApplicationWindow {
     id: window
@@ -9,6 +10,7 @@ ApplicationWindow {
     minimumWidth: 640
     minimumHeight: 360
     visible: true
+    visibility: Window.FullScreen
     title: "Airlog Monitor"
     color: Theme.frameBg
 
@@ -26,16 +28,10 @@ ApplicationWindow {
             stationsModel: climateStationsModel
             onlineCount: climateStationsModel.onlineCount
 
-            onStationSelected: (name, location, temperatureC, co2Ppm, humidityPct, online, lastSeenText) => {
+            onStationSelected: (location) => {
                 climateHistoryController.room = location;
                 stackView.push(climateHistoryPageComponent, {
-                    stationName: name,
                     location: location,
-                    temperatureC: temperatureC,
-                    co2Ppm: co2Ppm,
-                    humidityPct: humidityPct,
-                    online: online,
-                    lastSeenText: lastSeenText,
                 });
             }
         }
@@ -46,8 +42,12 @@ ApplicationWindow {
 
         ClimateHistoryPage {
             controller: climateHistoryController
+            stationsModel: climateStationsModel
 
-            onBackRequested: stackView.pop()
+            onBackRequested: {
+                stackView.pop();
+                climateHistoryController.room = "";
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QVariantMap>
 #include <QVector>
 
 #include "ClimateStation.h"
@@ -35,6 +36,8 @@ public:
 
     int count() const;
     int onlineCount() const;
+
+    Q_INVOKABLE QVariantMap stationForLocation(const QString& location) const;
 
 signals:
     void countChanged();
