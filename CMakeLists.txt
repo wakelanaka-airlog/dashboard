@@ -3,17 +3,21 @@ project(airlog_dashboard LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Charts ChartsQml Core Gui Network Qml Quick QuickControls2 Test QuickTest
-    Widgets)
+find_package(Qt6 6.5 REQUIRED COMPONENTS
+    Core Gui Network Qml Quick QuickControls2 Widgets Charts ChartsQml
+)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(Mosquitto REQUIRED IMPORTED_TARGET libmosquitto)
 
-qt_standard_project_setup(REQUIRES 6.4)
+qt_standard_project_setup(REQUIRES 6.5)
 
-enable_testing()
+include(CTest)
 
 add_subdirectory(src)
-add_subdirectory(tests)
+
+if(BUILD_TESTING)
+    find_package(Qt6 REQUIRED COMPONENTS Test QuickTest)
+    add_subdirectory(tests)
+endif()

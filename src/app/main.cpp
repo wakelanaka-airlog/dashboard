@@ -1,6 +1,7 @@
 #include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlExtensionPlugin>
 #include <QUrl>
 
 #include "env/DotEnvLoader.h"
@@ -8,6 +9,8 @@
 #include "models/ClimateStationsController.h"
 #include "models/ClimateStationsModel.h"
 #include "mqtt/MqttConnectionMonitor.h"
+
+Q_IMPORT_QML_PLUGIN(AirlogDashboardPlugin)
 
 int main(int argc, char* argv[])
 {
@@ -34,7 +37,7 @@ int main(int argc, char* argv[])
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
         []() { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
-    engine.load(QUrl(QStringLiteral("qrc:/Airlog/Dashboard/Main.qml")));
+    engine.loadFromModule("Airlog.Dashboard", "Main");
 
     return app.exec();
 }

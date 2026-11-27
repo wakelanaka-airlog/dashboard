@@ -14,10 +14,17 @@ ApplicationWindow {
     title: "Airlog Monitor"
     color: Theme.frameBg
 
-    StackView {
-        id: stackView
+    // ApplicationWindow is a Window, not an Item - it has no `rotation`
+    // property, so the UI is rotated inside it instead.
+    RotatedContainer {
         anchors.fill: parent
-        initialItem: dashboardPageComponent
+        angle: 90
+
+        StackView {
+            id: stackView
+            anchors.fill: parent
+            initialItem: dashboardPageComponent
+        }
     }
 
     Component {
