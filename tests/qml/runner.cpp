@@ -2,6 +2,8 @@
 #include <QQmlExtensionPlugin>
 #include <QtQuickTest/quicktest.h>
 
+#include "app/TouchInput.h"
+
 // Airlog.Dashboard is a static QML module (see src/CMakeLists.txt) - its
 // plugin has to be imported explicitly so `import Airlog.Dashboard` resolves.
 Q_IMPORT_QML_PLUGIN(AirlogDashboardPlugin)
@@ -11,6 +13,7 @@ Q_IMPORT_QML_PLUGIN(AirlogDashboardPlugin)
 int main(int argc, char** argv)
 {
     QApplication app(argc, argv);
+    TouchInput::apply();
     QTEST_SET_MAIN_SOURCE_PATH
     return quick_test_main(argc, argv, "dashboard_qml_tests", QUICK_TEST_SOURCE_DIR);
 }

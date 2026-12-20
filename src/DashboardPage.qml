@@ -84,7 +84,7 @@ Rectangle {
                         lastSeenText: model.lastSeenText
 
                         onClicked: root.stationSelected(model.location)
-                        onLongPressed: calibrationDialog.open(model.location, model.name)
+                        onLongPressed: calibrationDialog.open(model.location, model.name, model.online)
                     }
                 }
 

@@ -101,6 +101,87 @@ TestCase {
         compare(dialog.visible, false)
     }
 
+    function test_touchLongPressOnTileOpensCalibrationDialog() {
+        const stations = createTemporaryObject(stationsFixture, testCase)
+        const page = createTemporaryObject(pageComponent, testCase,
+                                           {stationsModel: stations, onlineCount: 2, width: 1024, height: 600})
+        const tile = findChild(page, "climateStationsList").itemAtIndex(0)
+        const dialog = findChild(page, "calibrationDialog")
+
+        const touch = touchEvent(tile)
+        touch.press(0, tile, tile.width / 2, tile.height / 2).commit()
+        wait(1500)
+        touch.release(0, tile, tile.width / 2, tile.height / 2).commit()
+
+        compare(dialog.visible, true)
+    }
+
+    function test_touchLongPressWithFingerJitterOpensCalibrationDialog() {
+        // A resting finger is never perfectly still - ~15 px of drift during
+        // the hold (more than Qt's 10 px default drag threshold) must not turn
+        // the long press into a list flick. See app/TouchInput.h.
+        const stations = createTemporaryObject(stationsFixture, testCase)
+        const page = createTemporaryObject(pageComponent, testCase,
+                                           {stationsModel: stations, onlineCount: 2, width: 1024, height: 600})
+        const tile = findChild(page, "climateStationsList").itemAtIndex(0)
+        const dialog = findChild(page, "calibrationDialog")
+        const x = tile.width / 2
+        const y = tile.height / 2
+
+        const touch = touchEvent(tile)
+        touch.press(0, tile, x, y).commit()
+        for (let i = 0; i < 6; ++i) {
+            wait(200)
+            touch.move(0, tile, x + (i % 2 ? 15 : -15), y + (i % 2 ? -15 : 15)).commit()
+        }
+        wait(300)
+        touch.release(0, tile, x, y).commit()
+
+        compare(dialog.visible, true)
+    }
+
+    function test_swipeAcrossTileDoesNotOpenCalibrationDialog() {
+        const stations = createTemporaryObject(stationsFixture, testCase)
+        const page = createTemporaryObject(pageComponent, testCase,
+                                           {stationsModel: stations, onlineCount: 2, width: 1024, height: 600})
+        const tile = findChild(page, "climateStationsList").itemAtIndex(0)
+        const dialog = findChild(page, "calibrationDialog")
+        const x = tile.width / 2
+        const y = tile.height / 2
+
+        const touch = touchEvent(tile)
+        touch.press(0, tile, x, y).commit()
+        for (let i = 1; i <= 5; ++i) {
+            wait(20)
+            touch.move(0, tile, x - i * 30, y).commit()
+        }
+        wait(1200)
+        touch.release(0, tile, x - 150, y).commit()
+
+        compare(dialog.visible, false)
+    }
+
+    Component {
+        id: offlineFirstFixture
+        ListModel {
+            ListElement {
+                name: "Bedroom"; location: "bedroom"; temperatureC: 21.0; co2Ppm: 700; humidityPct: 45; online: false; lastSeenText: "3m ago"
+            }
+        }
+    }
+
+    function test_longPressingOfflineTileOpensDialogInOfflineMode() {
+        const stations = createTemporaryObject(offlineFirstFixture, testCase)
+        const page = createTemporaryObject(pageComponent, testCase,
+                                           {stationsModel: stations, onlineCount: 0, width: 1024, height: 600})
+        const dialog = findChild(page, "calibrationDialog")
+
+        findChild(page, "climateStationsList").itemAtIndex(0).longPressed()
+
+        compare(dialog.visible, true)
+        compare(dialog.online, false)
+    }
+
     Component {
         id: signalSpy
         SignalSpy {

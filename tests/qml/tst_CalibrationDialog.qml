@@ -73,6 +73,25 @@ TestCase {
         compare(dialog.targetCo2Ppm, 425)
     }
 
+    function test_openForOfflineNodeExplainsAndDisablesStart() {
+        const dialog = createTemporaryObject(dialogComponent, testCase)
+        dialog.open("bedroom", "Bedroom", false)
+        const spy = signalSpy.createObject(testCase, {target: dialog, signalName: "accepted"})
+
+        verify(findChild(dialog, "calibrationDialogInstructions").text.indexOf("offline") !== -1)
+        compare(findChild(dialog, "calibrationDialogStart").enabled, false)
+        mouseClick(findChild(dialog, "calibrationDialogStart"))
+
+        compare(spy.count, 0)
+        compare(dialog.visible, true)
+    }
+
+    function test_openWithoutOnlineArgumentAssumesOnline() {
+        const dialog = openDialog()
+        compare(dialog.online, true)
+        compare(findChild(dialog, "calibrationDialogStart").enabled, true)
+    }
+
     function test_startEmitsAcceptedAndCloses() {
         const dialog = openDialog()
         const spy = signalSpy.createObject(testCase, {target: dialog, signalName: "accepted"})

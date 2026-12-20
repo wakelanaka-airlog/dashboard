@@ -6,6 +6,8 @@ target_link_libraries(dashboard_qml_tests PRIVATE
     Qt6::Widgets
     airlog_qmlplugin
 )
+# For app/TouchInput.h - the runner applies the same touch tuning as the app.
+target_include_directories(dashboard_qml_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_compile_definitions(dashboard_qml_tests PRIVATE
     QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
 )

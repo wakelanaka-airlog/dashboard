@@ -4,6 +4,7 @@
 #include <QQmlExtensionPlugin>
 #include <QUrl>
 
+#include "app/TouchInput.h"
 #include "calibration/CalibrationController.h"
 #include "env/DotEnvLoader.h"
 #include "history/ClimateHistoryController.h"
@@ -16,6 +17,7 @@ Q_IMPORT_QML_PLUGIN(AirlogDashboardPlugin)
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);
+    TouchInput::apply();
 
     DotEnvLoader::loadFile(QStringLiteral(".env"));
 

@@ -8,6 +8,9 @@ Item {
 
     property string room: ""
     property string stationName: ""
+    // Liveness of the node when the dialog was opened - an offline node
+    // can't receive the command, so Start is disabled.
+    property bool online: true
     property int defaultTargetCo2Ppm: 425
     property int minTargetCo2Ppm: 400
     property int maxTargetCo2Ppm: 5000
@@ -19,9 +22,10 @@ Item {
 
     visible: false
 
-    function open(room, stationName) {
+    function open(room, stationName, online = true) {
         root.room = room
         root.stationName = stationName
+        root.online = online
         root.targetCo2Ppm = root.defaultTargetCo2Ppm
         root.visible = true
     }
@@ -73,8 +77,11 @@ Item {
             Text {
                 objectName: "calibrationDialogInstructions"
                 Layout.fillWidth: true
-                text: "Place the node in fresh air (open window or outside) for at least 5 minutes, "
-                      + "then start. Outdoor air is about 425 ppm."
+                text: root.online
+                      ? "Place the node in fresh air (open window or outside) for at least 5 minutes, "
+                        + "then start. Outdoor air is about 425 ppm."
+                      : root.stationName + " is offline. It must be online to receive the calibration "
+                        + "command - check its power and WiFi, then try again."
                 color: Theme.textMid
                 font.family: Theme.fontSans
                 font.pixelSize: Theme.calibrationDialogBodySize
@@ -180,6 +187,8 @@ Item {
                 Rectangle {
                     objectName: "calibrationDialogStart"
                     Layout.fillWidth: true
+                    enabled: root.online
+                    opacity: enabled ? 1.0 : 0.4
                     height: 56
                     radius: 8
                     color: Theme.accentDim
