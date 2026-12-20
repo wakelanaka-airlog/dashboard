@@ -25,6 +25,25 @@ ApplicationWindow {
             anchors.fill: parent
             initialItem: dashboardPageComponent
         }
+
+        // Above every page, so the outcome is seen wherever the user is.
+        CalibrationBanner {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 24
+            height: implicitHeight
+            z: 1
+            state: calibrationController.stateName
+            stationName: {
+                const station = climateStationsModel.stationForLocation(calibrationController.room)
+                return station.name !== undefined ? station.name : calibrationController.room
+            }
+            targetCo2Ppm: calibrationController.targetCo2Ppm
+            correctionPpm: calibrationController.correctionPpm
+
+            onDismissed: calibrationController.dismiss()
+        }
     }
 
     Component {
@@ -34,6 +53,13 @@ ApplicationWindow {
             mqttOnline: mqttConnectionMonitor.online
             stationsModel: climateStationsModel
             onlineCount: climateStationsModel.onlineCount
+            calibrationDefaultTargetCo2Ppm: calibrationController.defaultTargetCo2Ppm
+            calibrationMinTargetCo2Ppm: calibrationController.minTargetCo2Ppm
+            calibrationMaxTargetCo2Ppm: calibrationController.maxTargetCo2Ppm
+
+            onCalibrationRequested: (location, targetCo2Ppm) => {
+                calibrationController.requestCalibration(location, targetCo2Ppm);
+            }
 
             onStationSelected: (location) => {
                 climateHistoryController.room = location;

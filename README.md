@@ -13,6 +13,13 @@ the hub's REST API, plus station liveness over MQTT.
 
 ![History](img/Airlog_history.png)
 
+**CO₂ calibration** starts when you long-press a tile. Put the node in fresh
+air (open window or outside) for at least 5 minutes, set the target (default
+425 ppm, outdoor air) and tap *Start calibration*. A banner at the bottom shows
+progress and tells you when the node is calibrated and can go back to its
+room. See `../air-node/README.md` ("CO2 forced recalibration") for when to
+calibrate.
+
 ## Build & run
 
 ```bash

@@ -67,6 +67,40 @@ TestCase {
         compare(spy.signalArguments[0][0], "NODE-01")
     }
 
+    function test_longPressingTileOpensCalibrationDialogForThatStation() {
+        const stations = createTemporaryObject(stationsFixture, testCase)
+        const page = createTemporaryObject(pageComponent, testCase, {stationsModel: stations, onlineCount: 2})
+        const listView = findChild(page, "climateStationsList")
+        const dialog = findChild(page, "calibrationDialog")
+        compare(dialog.visible, false)
+
+        const tile = listView.itemAtIndex(0)
+        tile.longPressed()
+
+        compare(dialog.visible, true)
+        compare(dialog.stationName, "Greenhouse")
+        compare(dialog.room, "NODE-01")
+    }
+
+    function test_startingCalibrationForwardsRoomAndTarget() {
+        const stations = createTemporaryObject(stationsFixture, testCase)
+        // Sized like StackView sizes it in the app - the dialog fills the page.
+        const page = createTemporaryObject(pageComponent, testCase,
+                                           {stationsModel: stations, onlineCount: 2, width: 1024, height: 600})
+        const spy = signalSpy.createObject(testCase, {target: page, signalName: "calibrationRequested"})
+        const listView = findChild(page, "climateStationsList")
+        listView.itemAtIndex(0).longPressed()
+        const dialog = findChild(page, "calibrationDialog")
+
+        mouseClick(findChild(dialog, "calibrationDialogPlus"))
+        mouseClick(findChild(dialog, "calibrationDialogStart"))
+
+        compare(spy.count, 1)
+        compare(spy.signalArguments[0][0], "NODE-01")
+        compare(spy.signalArguments[0][1], 430)
+        compare(dialog.visible, false)
+    }
+
     Component {
         id: signalSpy
         SignalSpy {

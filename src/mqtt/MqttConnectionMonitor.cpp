@@ -7,6 +7,7 @@
 #include <QMetaObject>
 
 #include "MqttTopic.h"
+#include "calibration/CalibrationPayload.h"
 
 namespace
 {
@@ -15,6 +16,8 @@ namespace
     constexpr int kReconnectDelayMaxSeconds = 30;
     constexpr const char* kStationStatusTopicFilter = "wakelanaka-airlog/air-node/+/status";
     constexpr const char* kStationMeasurementTopicFilter = "wakelanaka-airlog/air-node/+/measurement";
+    constexpr const char* kStationCalibrationTopicFilter = "wakelanaka-airlog/air-node/+/calibration";
+    constexpr int kCalibrationCommandQos = 1;
     constexpr int kStationSubscribeQos = 1;
     constexpr const char* kOnlinePayload = "online";
 
@@ -112,6 +115,7 @@ void MqttConnectionMonitor::handleConnect(mosquitto* mosq, void* userData, int r
         qInfo() << "MqttConnectionMonitor: connected to MQTT broker";
         mosquitto_subscribe(mosq, nullptr, kStationStatusTopicFilter, kStationSubscribeQos);
         mosquitto_subscribe(mosq, nullptr, kStationMeasurementTopicFilter, kStationSubscribeQos);
+        mosquitto_subscribe(mosq, nullptr, kStationCalibrationTopicFilter, kStationSubscribeQos);
     }
     else
     {
@@ -154,7 +158,45 @@ void MqttConnectionMonitor::handleMessage(mosquitto* mosq, void* userData, const
 
     const QString measurementRoom = MqttTopic::roomFromMeasurementTopic(topic);
     if (!measurementRoom.isEmpty())
+    {
         QMetaObject::invokeMethod(self, [self, measurementRoom] { self->recordRoomSeen(measurementRoom); });
+        return;
+    }
+
+    const QString calibrationRoom = MqttTopic::roomFromCalibrationResultTopic(topic);
+    if (!calibrationRoom.isEmpty())
+    {
+        const QByteArray payload(static_cast<const char*>(message->payload), message->payloadlen);
+        const auto result = CalibrationPayload::parseResult(payload);
+        if (!result)
+        {
+            qWarning().noquote() << "MqttConnectionMonitor: ignoring malformed calibration result for" << calibrationRoom;
+            return;
+        }
+        const CalibrationResult parsed = *result;
+        QMetaObject::invokeMethod(self, [self, calibrationRoom, parsed] {
+            emit self->calibrationResultReceived(calibrationRoom, parsed);
+        });
+    }
+}
+
+bool MqttConnectionMonitor::sendCalibrationCommand(const QString& room, const int targetCo2Ppm)
+{
+    const QByteArray topic = MqttTopic::calibrationCommandTopic(room).toUtf8();
+    if (topic.isEmpty() || !CalibrationPayload::isValidTarget(targetCo2Ppm))
+        return false;
+    if (!m_mosq || !m_online)
+        return false;
+
+    const QByteArray payload = CalibrationPayload::commandPayload(targetCo2Ppm);
+    const int rc = mosquitto_publish(m_mosq, nullptr, topic.constData(), static_cast<int>(payload.size()),
+                                     payload.constData(), kCalibrationCommandQos, false);
+    if (rc != MOSQ_ERR_SUCCESS)
+    {
+        qWarning() << "MqttConnectionMonitor: publishing calibration command failed:" << mosquitto_strerror(rc);
+        return false;
+    }
+    return true;
 }
 
 void MqttConnectionMonitor::setOnline(bool online)

@@ -6,6 +6,7 @@ file(GLOB_RECURSE DASHBOARD_CORE_SOURCES CONFIGURE_DEPENDS
     "env/*.cpp"      "env/*.h"
     "restapi/*.cpp"  "restapi/*.h"
     "history/*.cpp"  "history/*.h"
+    "calibration/*.cpp" "calibration/*.h"
 )
 
 add_library(dashboard_core STATIC ${DASHBOARD_CORE_SOURCES})
@@ -39,6 +40,8 @@ qt_add_qml_module(airlog_qml
         ClimateHistoryPage.qml
         ChartHoverOverlay.qml
         RotatedContainer.qml
+        CalibrationDialog.qml
+        CalibrationBanner.qml
 )
 
 target_link_libraries(airlog_qml PUBLIC

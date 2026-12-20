@@ -4,6 +4,7 @@
 #include <QQmlExtensionPlugin>
 #include <QUrl>
 
+#include "calibration/CalibrationController.h"
 #include "env/DotEnvLoader.h"
 #include "history/ClimateHistoryController.h"
 #include "models/ClimateStationsController.h"
@@ -29,10 +30,15 @@ int main(int argc, char* argv[])
 
     ClimateHistoryController climateHistoryController(RestApiConfig::fromEnvironment());
 
+    CalibrationController calibrationController(mqttConnectionMonitor);
+    QObject::connect(&mqttConnectionMonitor, &MqttConnectionMonitor::calibrationResultReceived,
+                     &calibrationController, &CalibrationController::handleResult);
+
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("climateStationsModel", &climateStationsModel);
     engine.rootContext()->setContextProperty("mqttConnectionMonitor", &mqttConnectionMonitor);
     engine.rootContext()->setContextProperty("climateHistoryController", &climateHistoryController);
+    engine.rootContext()->setContextProperty("calibrationController", &calibrationController);
 
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,

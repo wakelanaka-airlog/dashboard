@@ -8,8 +8,10 @@
 #include <mosquitto.h>
 
 #include "MqttBrokerConfig.h"
+#include "calibration/CalibrationCommandSender.h"
+#include "calibration/CalibrationResult.h"
 
-class MqttConnectionMonitor : public QObject
+class MqttConnectionMonitor : public QObject, public CalibrationCommandSender
 {
     Q_OBJECT
     Q_PROPERTY(bool online READ online NOTIFY onlineChanged)
@@ -30,10 +32,16 @@ public:
 
     static void handleMessage(mosquitto* mosq, void* userData, const mosquitto_message* message);
 
+    // Publishes the target (QoS 1, never retained - a retained command would
+    // re-run on every node reconnect). False if not connected or invalid.
+    bool sendCalibrationCommand(const QString& room, int targetCo2Ppm) override;
+
 signals:
     void onlineChanged();
 
     void roomSeen(const QString& room);
+
+    void calibrationResultReceived(const QString& room, const CalibrationResult& result);
 
 private:
     static void handleConnect(mosquitto* mosq, void* userData, int resultCode);

@@ -8,7 +8,12 @@ Rectangle {
     property int onlineCount: 0
     property bool mqttOnline: true
 
+    property int calibrationDefaultTargetCo2Ppm: 425
+    property int calibrationMinTargetCo2Ppm: 400
+    property int calibrationMaxTargetCo2Ppm: 5000
+
     signal stationSelected(string location)
+    signal calibrationRequested(string location, int targetCo2Ppm)
 
     color: Theme.frameBg
 
@@ -79,6 +84,7 @@ Rectangle {
                         lastSeenText: model.lastSeenText
 
                         onClicked: root.stationSelected(model.location)
+                        onLongPressed: calibrationDialog.open(model.location, model.name)
                     }
                 }
 
@@ -103,5 +109,18 @@ Rectangle {
         Item {
             Layout.fillHeight: true
         }
+    }
+
+    // An in-page overlay rather than a Popup: Popups live in the window's
+    // overlay, outside Main.qml's RotatedContainer, and would not be rotated.
+    CalibrationDialog {
+        id: calibrationDialog
+        objectName: "calibrationDialog"
+        anchors.fill: parent
+        defaultTargetCo2Ppm: root.calibrationDefaultTargetCo2Ppm
+        minTargetCo2Ppm: root.calibrationMinTargetCo2Ppm
+        maxTargetCo2Ppm: root.calibrationMaxTargetCo2Ppm
+
+        onAccepted: (room, targetCo2Ppm) => root.calibrationRequested(room, targetCo2Ppm)
     }
 }

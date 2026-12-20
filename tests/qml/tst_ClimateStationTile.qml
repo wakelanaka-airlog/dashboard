@@ -84,6 +84,19 @@ TestCase {
         compare(spy.count, 1)
     }
 
+    function test_longPressEmitsLongPressedButNotClicked() {
+        const tile = createTemporaryObject(tileComponent, testCase, onlineStationProps())
+        const longPressSpy = signalSpy.createObject(testCase, {target: tile, signalName: "longPressed"})
+        const clickSpy = signalSpy.createObject(testCase, {target: tile, signalName: "clicked"})
+
+        mousePress(tile)
+        longPressSpy.wait(3000)
+        mouseRelease(tile)
+
+        compare(longPressSpy.count, 1)
+        compare(clickSpy.count, 0)
+    }
+
     Component {
         id: signalSpy
         SignalSpy {

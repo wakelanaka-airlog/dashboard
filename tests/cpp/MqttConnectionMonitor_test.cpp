@@ -100,6 +100,57 @@ private slots:
         QCOMPARE(roomSeenSpy.count(), 2);
     }
 
+    void handleMessageOnCalibrationTopicEmitsParsedResult()
+    {
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+        QSignalSpy resultSpy(&monitor, &MqttConnectionMonitor::calibrationResultReceived);
+        const QByteArray topic = "wakelanaka-airlog/air-node/bedroom/calibration";
+        const QByteArray payload =
+            R"({"timestamp":1738156800000,"targetCo2Ppm":425,"success":true,"correctionPpm":-50})";
+        const mosquitto_message message = toMessage(topic, payload);
+
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &message);
+
+        QCOMPARE(resultSpy.count(), 1);
+        QCOMPARE(resultSpy.at(0).at(0).toString(), QStringLiteral("bedroom"));
+        const auto result = resultSpy.at(0).at(1).value<CalibrationResult>();
+        QVERIFY(result.success);
+        QCOMPARE(result.correctionPpm, -50);
+    }
+
+    void handleMessageOnCalibrationTopicIgnoresMalformedPayload()
+    {
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+        QSignalSpy resultSpy(&monitor, &MqttConnectionMonitor::calibrationResultReceived);
+        const QByteArray topic = "wakelanaka-airlog/air-node/bedroom/calibration";
+        const QByteArray payload = "not json";
+        const mosquitto_message message = toMessage(topic, payload);
+
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &message);
+
+        QCOMPARE(resultSpy.count(), 0);
+    }
+
+    void handleMessageOnCalibrationTopicDoesNotCountAsRoomSeen()
+    {
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+        QSignalSpy roomSeenSpy(&monitor, &MqttConnectionMonitor::roomSeen);
+        const QByteArray topic = "wakelanaka-airlog/air-node/bedroom/calibration";
+        const QByteArray payload = R"({"timestamp":1,"targetCo2Ppm":425,"success":false,"correctionPpm":null})";
+        const mosquitto_message message = toMessage(topic, payload);
+
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &message);
+
+        QCOMPARE(roomSeenSpy.count(), 0);
+    }
+
+    void sendCalibrationCommandFailsWhenNotConnected()
+    {
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+
+        QCOMPARE(monitor.sendCalibrationCommand(QStringLiteral("bedroom"), 425), false);
+    }
+
     void handleMessageOnUnrelatedTopicIsIgnored()
     {
         MqttConnectionMonitor monitor{MqttBrokerConfig{}};

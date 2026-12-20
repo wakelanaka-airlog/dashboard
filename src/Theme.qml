@@ -50,4 +50,12 @@ QtObject {
     readonly property int statusPillLabelSize: 11
     readonly property int climateSectionTitleSize: 12
     readonly property int climateSectionOnlineCountSize: 12
+
+    readonly property int calibrationDialogTitleSize: 22
+    readonly property int calibrationDialogBodySize: 17
+    readonly property int calibrationDialogTargetValueSize: 32
+    readonly property int calibrationDialogStepButtonSize: 28
+    readonly property int calibrationDialogButtonSize: 19
+    readonly property int calibrationBannerMessageSize: 17
+    readonly property int calibrationBannerButtonSize: 17
 }

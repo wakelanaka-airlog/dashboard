@@ -15,6 +15,7 @@ Rectangle {
     readonly property bool co2Warn: co2Ppm >= Theme.co2WarnThreshold
 
     signal clicked()
+    signal longPressed()
 
     implicitWidth: content.implicitWidth + 48
     implicitHeight: content.implicitHeight + 48
@@ -26,6 +27,8 @@ Rectangle {
     MouseArea {
         anchors.fill: parent
         onClicked: root.clicked()
+        // A handled long press suppresses the following clicked().
+        onPressAndHold: root.longPressed()
     }
 
     ColumnLayout {
