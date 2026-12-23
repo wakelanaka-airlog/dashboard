@@ -100,6 +100,59 @@ private slots:
         QCOMPARE(model.data(outdoor, ClimateStationsModel::OnlineRole).toBool(), false);
     }
 
+    void exposesVentilationReminderViaRoles()
+    {
+        ClimateStation station;
+        station.location = QStringLiteral("living_room");
+        station.ventilationNeeded = true;
+        station.ventilationUrgent = true;
+        station.ventilationMinutes = 25;
+        ClimateStationsModel model;
+        model.setStations({station});
+        const QModelIndex index = model.index(0, 0);
+
+        QCOMPARE(model.data(index, ClimateStationsModel::VentilationNeededRole).toBool(), true);
+        QCOMPARE(model.data(index, ClimateStationsModel::VentilationUrgentRole).toBool(), true);
+        QCOMPARE(model.data(index, ClimateStationsModel::VentilationMinutesRole).toInt(), 25);
+        const QHash<int, QByteArray> roles = model.roleNames();
+        QCOMPARE(roles.value(ClimateStationsModel::VentilationNeededRole), QByteArray("ventilationNeeded"));
+        QCOMPARE(roles.value(ClimateStationsModel::VentilationUrgentRole), QByteArray("ventilationUrgent"));
+        QCOMPARE(roles.value(ClimateStationsModel::VentilationMinutesRole), QByteArray("ventilationMinutes"));
+    }
+
+    void exposesCo2TrendViaRole()
+    {
+        ClimateStation station;
+        station.location = QStringLiteral("living_room");
+        station.co2Trend = QStringLiteral("falling");
+        ClimateStationsModel model;
+        model.setStations({station});
+
+        QCOMPARE(model.data(model.index(0, 0), ClimateStationsModel::Co2TrendRole).toString(),
+                 QStringLiteral("falling"));
+        QCOMPARE(model.roleNames().value(ClimateStationsModel::Co2TrendRole), QByteArray("co2Trend"));
+    }
+
+    void exposesHumidityAdviceViaRoles()
+    {
+        ClimateStation station;
+        station.location = QStringLiteral("bedroom");
+        station.humidityAdvice = QStringLiteral("dries");
+        station.indoorAbsoluteHumidity = 11.9;
+        station.outdoorAbsoluteHumidity = 5.3;
+        ClimateStationsModel model;
+        model.setStations({station});
+        const QModelIndex index = model.index(0, 0);
+
+        QCOMPARE(model.data(index, ClimateStationsModel::HumidityAdviceRole).toString(), QStringLiteral("dries"));
+        QCOMPARE(model.data(index, ClimateStationsModel::IndoorAbsoluteHumidityRole).toDouble(), 11.9);
+        QCOMPARE(model.data(index, ClimateStationsModel::OutdoorAbsoluteHumidityRole).toDouble(), 5.3);
+        const QHash<int, QByteArray> roles = model.roleNames();
+        QCOMPARE(roles.value(ClimateStationsModel::HumidityAdviceRole), QByteArray("humidityAdvice"));
+        QCOMPARE(roles.value(ClimateStationsModel::IndoorAbsoluteHumidityRole), QByteArray("indoorAbsoluteHumidity"));
+        QCOMPARE(roles.value(ClimateStationsModel::OutdoorAbsoluteHumidityRole), QByteArray("outdoorAbsoluteHumidity"));
+    }
+
     void stationForLocationReturnsMatchingStationAsAMap()
     {
         ClimateStationsModel model;

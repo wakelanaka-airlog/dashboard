@@ -2,6 +2,16 @@
 
 #include "history/ClimateHistoryStats.h"
 
+namespace
+{
+    // A bucket holding exactly one reading per metric.
+    ClimateHistoryPoint reading(double temperatureC, double co2Ppm, double humidityPct)
+    {
+        return {QDateTime::currentDateTimeUtc(), HistoryBucketValue::single(temperatureC),
+                HistoryBucketValue::single(co2Ppm), HistoryBucketValue::single(humidityPct), 1};
+    }
+}
+
 class ClimateHistoryStats_test : public QObject
 {
     Q_OBJECT
@@ -17,10 +27,8 @@ private slots:
 
     void computesMinMaxAvgForTemperature()
     {
-        QVector<ClimateHistoryPoint> points;
-        points.append({QDateTime::currentDateTimeUtc(), 21.2, 800, 50.0});
-        points.append({QDateTime::currentDateTimeUtc(), 25.6, 900, 55.0});
-        points.append({QDateTime::currentDateTimeUtc(), 23.0, 700, 52.0});
+        const QVector<ClimateHistoryPoint> points{reading(21.2, 800, 50.0), reading(25.6, 900, 55.0),
+                                                  reading(23.0, 700, 52.0)};
 
         const HistoryMetricStats stats = ClimateHistoryStats::forMetric(HistoryMetric::Temperature, points);
         QCOMPARE(stats.min, 21.2);
@@ -30,10 +38,8 @@ private slots:
 
     void computesMinMaxAvgForCo2()
     {
-        QVector<ClimateHistoryPoint> points;
-        points.append({QDateTime::currentDateTimeUtc(), 21.2, 800, 50.0});
-        points.append({QDateTime::currentDateTimeUtc(), 25.6, 900, 55.0});
-        points.append({QDateTime::currentDateTimeUtc(), 23.0, 700, 52.0});
+        const QVector<ClimateHistoryPoint> points{reading(21.2, 800, 50.0), reading(25.6, 900, 55.0),
+                                                  reading(23.0, 700, 52.0)};
 
         const HistoryMetricStats stats = ClimateHistoryStats::forMetric(HistoryMetric::Co2, points);
         QCOMPARE(stats.min, 700.0);
@@ -43,10 +49,8 @@ private slots:
 
     void computesMinMaxAvgForHumidity()
     {
-        QVector<ClimateHistoryPoint> points;
-        points.append({QDateTime::currentDateTimeUtc(), 21.2, 800, 50.0});
-        points.append({QDateTime::currentDateTimeUtc(), 25.6, 900, 55.0});
-        points.append({QDateTime::currentDateTimeUtc(), 23.0, 700, 52.0});
+        const QVector<ClimateHistoryPoint> points{reading(21.2, 800, 50.0), reading(25.6, 900, 55.0),
+                                                  reading(23.0, 700, 52.0)};
 
         const HistoryMetricStats stats = ClimateHistoryStats::forMetric(HistoryMetric::Humidity, points);
         QCOMPARE(stats.min, 50.0);
@@ -54,12 +58,40 @@ private slots:
         QCOMPARE(stats.avg, (50.0 + 55.0 + 52.0) / 3);
     }
 
+    void minAndMaxAreTheTrueExtremesNotBucketAverages()
+    {
+        // Peak of 1600 ppm inside a bucket averaging 880 ppm.
+        const QVector<ClimateHistoryPoint> points{
+            {QDateTime::currentDateTimeUtc(), HistoryBucketValue::single(21), {880, 500, 1600},
+             HistoryBucketValue::single(40), 3},
+            {QDateTime::currentDateTimeUtc(), HistoryBucketValue::single(21), {700, 650, 760},
+             HistoryBucketValue::single(40), 3},
+        };
+
+        const HistoryMetricStats stats = ClimateHistoryStats::forMetric(HistoryMetric::Co2, points);
+        QCOMPARE(stats.min, 500.0);
+        QCOMPARE(stats.max, 1600.0);
+    }
+
+    void averageIsWeightedByReadingsPerBucket()
+    {
+        // 9 readings averaging 600, then a gap-shortened bucket of 1 reading at 1200:
+        // the mean of all 10 readings is 660, not the bucket mean 900.
+        const QVector<ClimateHistoryPoint> points{
+            {QDateTime::currentDateTimeUtc(), HistoryBucketValue::single(21), {600, 600, 600},
+             HistoryBucketValue::single(40), 9},
+            {QDateTime::currentDateTimeUtc(), HistoryBucketValue::single(21), {1200, 1200, 1200},
+             HistoryBucketValue::single(40), 1},
+        };
+
+        const HistoryMetricStats stats = ClimateHistoryStats::forMetric(HistoryMetric::Co2, points);
+        QCOMPARE(stats.avg, 660.0);
+    }
+
     void singlePointRangeUsesThatPointForAllStats()
     {
-        QVector<ClimateHistoryPoint> points;
-        points.append({QDateTime::currentDateTimeUtc(), 22.0, 650, 48.0});
-
-        const HistoryMetricStats stats = ClimateHistoryStats::forMetric(HistoryMetric::Temperature, points);
+        const HistoryMetricStats stats =
+            ClimateHistoryStats::forMetric(HistoryMetric::Temperature, {reading(22.0, 650, 48.0)});
         QCOMPARE(stats.min, 22.0);
         QCOMPARE(stats.max, 22.0);
         QCOMPARE(stats.avg, 22.0);

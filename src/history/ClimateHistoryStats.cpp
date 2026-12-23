@@ -1,7 +1,6 @@
 #include "ClimateHistoryStats.h"
 
 #include <algorithm>
-#include <numeric>
 
 HistoryMetric HistoryMetricUtil::fromIndex(int index)
 {
@@ -18,7 +17,7 @@ HistoryMetric HistoryMetricUtil::fromIndex(int index)
 
 namespace
 {
-    double valueOf(const HistoryMetric metric, const ClimateHistoryPoint& point)
+    HistoryBucketValue valueOf(const HistoryMetric metric, const ClimateHistoryPoint& point)
     {
         switch (metric)
         {
@@ -29,7 +28,7 @@ namespace
         case HistoryMetric::Humidity:
             return point.humidityPct;
         }
-        return 0.0;
+        return {};
     }
 }
 
@@ -38,16 +37,21 @@ HistoryMetricStats ClimateHistoryStats::forMetric(HistoryMetric metric, const QV
     if (points.isEmpty())
         return {};
 
-    auto compare = [metric](const ClimateHistoryPoint& a, const ClimateHistoryPoint& b)
+    // Min/max are the true extremes of the raw readings (each bucket's own
+    // min/max), the average is the mean over all readings: each bucket's
+    // average weighted by how many readings it holds.
+    HistoryMetricStats stats{valueOf(metric, points.first()).min, valueOf(metric, points.first()).max, 0.0};
+    double weightedSum = 0.0;
+    qint64 readings = 0;
+    for (const ClimateHistoryPoint& point : points)
     {
-        return valueOf(metric, a) < valueOf(metric, b);
-    };
-    const double min = valueOf(metric, *std::min_element(points.cbegin(), points.cend(), compare));
-    const double max = valueOf(metric, *std::max_element(points.cbegin(), points.cend(), compare));
-    const double sum = std::accumulate(points.cbegin(), points.cend(), 0.0,
-                                       [metric](double acc, const ClimateHistoryPoint& p)
-                                       {
-                                           return acc + valueOf(metric, p);
-                                       });
-    return {min, max, sum / points.size()};
+        const HistoryBucketValue value = valueOf(metric, point);
+        const int weight = std::max(1, point.sampleCount);
+        stats.min = std::min(stats.min, value.min);
+        stats.max = std::max(stats.max, value.max);
+        weightedSum += value.avg * weight;
+        readings += weight;
+    }
+    stats.avg = weightedSum / static_cast<double>(readings);
+    return stats;
 }

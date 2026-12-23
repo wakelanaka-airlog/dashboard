@@ -33,7 +33,7 @@ private slots:
         lastSeenByRoom.insert(QStringLiteral("living_room"), now.addSecs(-5));
 
         const QVector<ClimateStation> result = StationLiveness::applyLiveness(
-            {station}, onlineByRoom, lastSeenByRoom, now);
+            {station}, onlineByRoom, lastSeenByRoom, true, now);
 
         QCOMPARE(result.size(), 1);
         QVERIFY(result.first().online);
@@ -52,7 +52,7 @@ private slots:
         lastSeenByRoom.insert(QStringLiteral("living_room"), now);
 
         const QVector<ClimateStation> result = StationLiveness::applyLiveness(
-            {station}, onlineByRoom, lastSeenByRoom, now);
+            {station}, onlineByRoom, lastSeenByRoom, true, now);
 
         QVERIFY(!result.first().online);
         QCOMPARE(result.first().lastSeenText, QStringLiteral("0s ago"));
@@ -64,11 +64,44 @@ private slots:
         station.location = QStringLiteral("bedroom");
 
         const QVector<ClimateStation> result = StationLiveness::applyLiveness(
-            {station}, {}, {}, QDateTime::currentDateTimeUtc());
+            {station}, {}, {}, true, QDateTime::currentDateTimeUtc());
 
         QCOMPARE(result.size(), 1);
         QVERIFY(!result.first().online);
         QCOMPARE(result.first().lastSeenText, QStringLiteral("never"));
+    }
+
+    void applyLivenessMarksEveryStationOfflineWhileBrokerIsDisconnected()
+    {
+        // Without the broker the per-room status is stale - a node switched
+        // off meanwhile would otherwise still look online.
+        ClimateStation livingRoom;
+        livingRoom.location = QStringLiteral("living_room");
+        ClimateStation bedroom;
+        bedroom.location = QStringLiteral("bedroom");
+        QHash<QString, bool> onlineByRoom;
+        onlineByRoom.insert(QStringLiteral("living_room"), true);
+        onlineByRoom.insert(QStringLiteral("bedroom"), true);
+
+        const QVector<ClimateStation> result = StationLiveness::applyLiveness(
+            {livingRoom, bedroom}, onlineByRoom, {}, false, QDateTime::currentDateTimeUtc());
+
+        QVERIFY(!result.at(0).online);
+        QVERIFY(!result.at(1).online);
+    }
+
+    void applyLivenessKeepsLastSeenTextWhileBrokerIsDisconnected()
+    {
+        ClimateStation station;
+        station.location = QStringLiteral("living_room");
+        const QDateTime now = QDateTime::currentDateTimeUtc();
+        QHash<QString, QDateTime> lastSeenByRoom;
+        lastSeenByRoom.insert(QStringLiteral("living_room"), now.addSecs(-3 * 60));
+
+        const QVector<ClimateStation> result = StationLiveness::applyLiveness(
+            {station}, {{QStringLiteral("living_room"), true}}, lastSeenByRoom, false, now);
+
+        QCOMPARE(result.first().lastSeenText, QStringLiteral("3m ago"));
     }
 };
 

@@ -9,6 +9,7 @@
 #include "env/DotEnvLoader.h"
 #include "history/ClimateHistoryController.h"
 #include "models/ClimateStationsController.h"
+#include "outdoor/OutdoorWeatherController.h"
 #include "models/ClimateStationsModel.h"
 #include "mqtt/MqttConnectionMonitor.h"
 
@@ -26,8 +27,11 @@ int main(int argc, char* argv[])
     MqttConnectionMonitor mqttConnectionMonitor(MqttBrokerConfig::fromEnvironment());
     mqttConnectionMonitor.start();
 
+    OutdoorWeatherController outdoorWeather(RestApiConfig::fromEnvironment());
+    outdoorWeather.start();
+
     ClimateStationsController climateStationsController(RestApiConfig::fromEnvironment(), mqttConnectionMonitor,
-                                                        climateStationsModel);
+                                                        outdoorWeather, climateStationsModel);
     climateStationsController.start();
 
     ClimateHistoryController climateHistoryController(RestApiConfig::fromEnvironment());
@@ -41,6 +45,8 @@ int main(int argc, char* argv[])
     engine.rootContext()->setContextProperty("mqttConnectionMonitor", &mqttConnectionMonitor);
     engine.rootContext()->setContextProperty("climateHistoryController", &climateHistoryController);
     engine.rootContext()->setContextProperty("calibrationController", &calibrationController);
+    engine.rootContext()->setContextProperty("restApiStatus", &climateStationsController.restApiStatus());
+    engine.rootContext()->setContextProperty("outdoorWeather", &outdoorWeather);
 
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,

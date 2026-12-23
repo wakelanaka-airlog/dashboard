@@ -51,11 +51,18 @@ ApplicationWindow {
 
         DashboardPage {
             mqttOnline: mqttConnectionMonitor.online
+            restApiOnline: restApiStatus.online
+            restApiLastSuccessMs: restApiStatus.lastSuccessMs
+            outdoorAvailable: outdoorWeather.available
+            outdoorTemperatureC: outdoorWeather.temperatureC
+            outdoorHumidityPct: outdoorWeather.humidityPct
+            outdoorWeatherIcon: outdoorWeather.weatherIcon
             stationsModel: climateStationsModel
             onlineCount: climateStationsModel.onlineCount
             calibrationDefaultTargetCo2Ppm: calibrationController.defaultTargetCo2Ppm
             calibrationMinTargetCo2Ppm: calibrationController.minTargetCo2Ppm
             calibrationMaxTargetCo2Ppm: calibrationController.maxTargetCo2Ppm
+            lastCalibrationFor: room => calibrationController.lastCalibration(room)
 
             onCalibrationRequested: (location, targetCo2Ppm) => {
                 calibrationController.requestCalibration(location, targetCo2Ppm);

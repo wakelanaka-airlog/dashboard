@@ -36,6 +36,20 @@ QVariant ClimateStationsModel::data(const QModelIndex& index, int role) const
         return station.online;
     case LastSeenTextRole:
         return station.lastSeenText;
+    case VentilationNeededRole:
+        return station.ventilationNeeded;
+    case VentilationUrgentRole:
+        return station.ventilationUrgent;
+    case VentilationMinutesRole:
+        return station.ventilationMinutes;
+    case Co2TrendRole:
+        return station.co2Trend;
+    case HumidityAdviceRole:
+        return station.humidityAdvice;
+    case IndoorAbsoluteHumidityRole:
+        return station.indoorAbsoluteHumidity;
+    case OutdoorAbsoluteHumidityRole:
+        return station.outdoorAbsoluteHumidity;
     default:
         return {};
     }
@@ -51,6 +65,13 @@ QHash<int, QByteArray> ClimateStationsModel::roleNames() const
         {HumidityPctRole, "humidityPct"},
         {OnlineRole, "online"},
         {LastSeenTextRole, "lastSeenText"},
+        {VentilationNeededRole, "ventilationNeeded"},
+        {VentilationUrgentRole, "ventilationUrgent"},
+        {VentilationMinutesRole, "ventilationMinutes"},
+        {Co2TrendRole, "co2Trend"},
+        {HumidityAdviceRole, "humidityAdvice"},
+        {IndoorAbsoluteHumidityRole, "indoorAbsoluteHumidity"},
+        {OutdoorAbsoluteHumidityRole, "outdoorAbsoluteHumidity"},
     };
 }
 

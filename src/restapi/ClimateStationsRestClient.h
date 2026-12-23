@@ -21,6 +21,9 @@ public:
 
 signals:
     void stationsFetched(QVector<ClimateStation> stations);
+    // No usable answer: not configured, unreachable, or an HTTP error (e.g.
+    // a wrong API key).
+    void fetchFailed();
 
 private:
     RestApiConfig m_config;

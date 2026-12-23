@@ -212,6 +212,60 @@ private slots:
         controller.handleResult(QStringLiteral("bedroom"), freshResult(true));
         QCOMPARE(controller.state(), CalibrationController::State::Waiting);
     }
+
+    void unknownRoomHasNoLastCalibration()
+    {
+        FakeSender sender;
+        CalibrationController controller{sender};
+
+        QVERIFY(controller.lastCalibration(QStringLiteral("bedroom")).isEmpty());
+    }
+
+    void remembersLastCalibrationPerRoomEvenWithoutARequest()
+    {
+        // The retained result arrives on every subscribe - that's how the
+        // dialog knows a node's last calibration right after startup.
+        FakeSender sender;
+        CalibrationController controller{sender};
+        QSignalSpy spy{&controller, &CalibrationController::lastCalibrationsChanged};
+        const QDateTime time = QDateTime::fromString(QStringLiteral("2026-03-12T14:05:00Z"), Qt::ISODate);
+
+        controller.handleResult(QStringLiteral("bedroom"), CalibrationResult{time, 430, true, 35});
+        controller.handleResult(QStringLiteral("office"), CalibrationResult{time.addDays(1), 425, false, 0});
+
+        QCOMPARE(spy.count(), 2);
+        QCOMPARE(controller.state(), CalibrationController::State::Idle);
+        const QVariantMap bedroom = controller.lastCalibration(QStringLiteral("bedroom"));
+        QCOMPARE(bedroom.value(QStringLiteral("timestampMs")).toLongLong(), time.toMSecsSinceEpoch());
+        QCOMPARE(bedroom.value(QStringLiteral("success")).toBool(), true);
+        QCOMPARE(bedroom.value(QStringLiteral("targetCo2Ppm")).toInt(), 430);
+        QCOMPARE(bedroom.value(QStringLiteral("correctionPpm")).toInt(), 35);
+        QCOMPARE(controller.lastCalibration(QStringLiteral("office")).value(QStringLiteral("success")).toBool(), false);
+    }
+
+    void newerResultReplacesLastCalibration()
+    {
+        FakeSender sender;
+        CalibrationController controller{sender};
+        const QDateTime time = QDateTime::fromString(QStringLiteral("2026-03-12T14:05:00Z"), Qt::ISODate);
+
+        controller.handleResult(QStringLiteral("bedroom"), CalibrationResult{time, 425, true, 35});
+        controller.handleResult(QStringLiteral("bedroom"), CalibrationResult{time.addDays(30), 425, true, -12});
+
+        QCOMPARE(controller.lastCalibration(QStringLiteral("bedroom")).value(QStringLiteral("correctionPpm")).toInt(), -12);
+    }
+
+    void redeliveredOlderResultDoesNotReplaceANewerOne()
+    {
+        FakeSender sender;
+        CalibrationController controller{sender};
+        const QDateTime time = QDateTime::fromString(QStringLiteral("2026-03-12T14:05:00Z"), Qt::ISODate);
+        controller.handleResult(QStringLiteral("bedroom"), CalibrationResult{time, 425, true, -12});
+
+        controller.handleResult(QStringLiteral("bedroom"), CalibrationResult{time.addDays(-30), 425, true, 35});
+
+        QCOMPARE(controller.lastCalibration(QStringLiteral("bedroom")).value(QStringLiteral("correctionPpm")).toInt(), -12);
+    }
 };
 
 QTEST_MAIN(CalibrationController_test)

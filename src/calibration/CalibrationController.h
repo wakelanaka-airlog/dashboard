@@ -3,15 +3,18 @@
 #include <chrono>
 
 #include <QDateTime>
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <QTimer>
+#include <QVariantMap>
 
 #include "CalibrationCommandSender.h"
 #include "CalibrationResult.h"
 
 // Tracks one CO2 calibration at a time, from the dashboard's request until the
-// node's result (or a timeout), for CalibrationBanner.qml to show.
+// node's result (or a timeout), for CalibrationBanner.qml to show. Also keeps
+// every room's last calibration result, for CalibrationDialog.qml.
 class CalibrationController : public QObject
 {
     Q_OBJECT
@@ -48,14 +51,21 @@ public:
     Q_INVOKABLE bool requestCalibration(const QString& room, int targetCo2Ppm);
     Q_INVOKABLE void dismiss();
 
+    // The room's newest calibration result seen since startup - the broker
+    // redelivers each node's retained result on connect - as
+    // {timestampMs, success, targetCo2Ppm, correctionPpm}; {} if none.
+    Q_INVOKABLE QVariantMap lastCalibration(const QString& room) const;
+
 public slots:
     void handleResult(const QString& room, const CalibrationResult& result);
 
 signals:
     void stateChanged();
+    void lastCalibrationsChanged();
 
 private:
     void setState(State state);
+    void rememberLastCalibration(const QString& room, const CalibrationResult& result);
 
     CalibrationCommandSender& m_sender;
     QTimer m_timeoutTimer;
@@ -64,4 +74,5 @@ private:
     int m_targetCo2Ppm = 0;
     int m_correctionPpm = 0;
     QDateTime m_requestedAt;
+    QHash<QString, CalibrationResult> m_lastByRoom;
 };

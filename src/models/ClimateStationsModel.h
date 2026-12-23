@@ -22,6 +22,13 @@ public:
         HumidityPctRole,
         OnlineRole,
         LastSeenTextRole,
+        VentilationNeededRole,
+        VentilationUrgentRole,
+        VentilationMinutesRole,
+        Co2TrendRole,
+        HumidityAdviceRole,
+        IndoorAbsoluteHumidityRole,
+        OutdoorAbsoluteHumidityRole,
     };
 
     Q_ENUM(Role)

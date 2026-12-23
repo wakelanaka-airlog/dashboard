@@ -42,6 +42,37 @@ TestCase {
         compare(findChild(dialog, "calibrationDialogTarget").text, "425")
     }
 
+    function test_showsLastSuccessfulCalibration() {
+        const dialog = createTemporaryObject(dialogComponent, testCase)
+        const time = new Date(2026, 2, 12, 14, 5)
+        dialog.open("bedroom", "Bedroom", true,
+                    {timestampMs: time.getTime(), success: true, targetCo2Ppm: 430, correctionPpm: 35})
+        compare(findChild(dialog, "calibrationDialogLastCalibration").text,
+                "Last calibrated 12.03.2026 14:05 to 430 ppm (correction +35 ppm)")
+    }
+
+    function test_showsNegativeCorrectionWithItsSign() {
+        const dialog = createTemporaryObject(dialogComponent, testCase)
+        dialog.open("bedroom", "Bedroom", true,
+                    {timestampMs: new Date(2026, 2, 12, 14, 5).getTime(), success: true, targetCo2Ppm: 425,
+                     correctionPpm: -12})
+        verify(findChild(dialog, "calibrationDialogLastCalibration").text.endsWith("(correction -12 ppm)"))
+    }
+
+    function test_showsLastFailedCalibration() {
+        const dialog = createTemporaryObject(dialogComponent, testCase)
+        dialog.open("bedroom", "Bedroom", true,
+                    {timestampMs: new Date(2026, 2, 12, 14, 5).getTime(), success: false, targetCo2Ppm: 425,
+                     correctionPpm: 0})
+        compare(findChild(dialog, "calibrationDialogLastCalibration").text,
+                "Last calibration on 12.03.2026 14:05 failed")
+    }
+
+    function test_showsWhenNoCalibrationIsKnown() {
+        const dialog = openDialog()
+        compare(findChild(dialog, "calibrationDialogLastCalibration").text, "No calibration recorded yet")
+    }
+
     function test_explainsFreshAirPrecondition() {
         const dialog = openDialog()
         verify(findChild(dialog, "calibrationDialogInstructions").text.indexOf("fresh air") !== -1)

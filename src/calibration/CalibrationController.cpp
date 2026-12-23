@@ -107,8 +107,23 @@ void CalibrationController::dismiss()
     setState(State::Idle);
 }
 
+QVariantMap CalibrationController::lastCalibration(const QString& room) const
+{
+    const auto it = m_lastByRoom.constFind(room);
+    if (it == m_lastByRoom.constEnd())
+        return {};
+    return {
+        {QStringLiteral("timestampMs"), it->time.toMSecsSinceEpoch()},
+        {QStringLiteral("success"), it->success},
+        {QStringLiteral("targetCo2Ppm"), it->targetCo2Ppm},
+        {QStringLiteral("correctionPpm"), it->correctionPpm},
+    };
+}
+
 void CalibrationController::handleResult(const QString& room, const CalibrationResult& result)
 {
+    rememberLastCalibration(room, result);
+
     if (m_state != State::Waiting && m_state != State::TimedOut)
         return;
     if (room != m_room)
@@ -119,6 +134,17 @@ void CalibrationController::handleResult(const QString& room, const CalibrationR
     m_timeoutTimer.stop();
     m_correctionPpm = result.correctionPpm;
     setState(result.success ? State::Succeeded : State::Failed);
+}
+
+void CalibrationController::rememberLastCalibration(const QString& room, const CalibrationResult& result)
+{
+    // A retained result is redelivered on every reconnect; it must not
+    // replace a newer one seen meanwhile.
+    const auto it = m_lastByRoom.constFind(room);
+    if (it != m_lastByRoom.constEnd() && it->time >= result.time)
+        return;
+    m_lastByRoom.insert(room, result);
+    emit lastCalibrationsChanged();
 }
 
 void CalibrationController::setState(const State state)

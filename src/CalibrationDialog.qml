@@ -16,18 +16,34 @@ Item {
     property int maxTargetCo2Ppm: 5000
     property int stepCo2Ppm: 5
     property int targetCo2Ppm: defaultTargetCo2Ppm
+    // The node's last calibration result ({timestampMs, success,
+    // targetCo2Ppm, correctionPpm}, see CalibrationController), {} if none.
+    property var lastCalibration: ({})
 
     signal accepted(string room, int targetCo2Ppm)
     signal canceled()
 
     visible: false
 
-    function open(room, stationName, online = true) {
+    function open(room, stationName, online = true, lastCalibration = {}) {
         root.room = room
         root.stationName = stationName
         root.online = online
+        root.lastCalibration = lastCalibration
         root.targetCo2Ppm = root.defaultTargetCo2Ppm
         root.visible = true
+    }
+
+    function lastCalibrationText() {
+        const last = root.lastCalibration
+        if (!last || last.timestampMs === undefined)
+            return "No calibration recorded yet"
+        const time = Qt.formatDateTime(new Date(last.timestampMs), "dd.MM.yyyy hh:mm")
+        if (!last.success)
+            return "Last calibration on " + time + " failed"
+        const sign = last.correctionPpm > 0 ? "+" : ""
+        return "Last calibrated " + time + " to " + last.targetCo2Ppm + " ppm (correction "
+            + sign + last.correctionPpm + " ppm)"
     }
 
     function adjustTarget(delta) {
@@ -83,6 +99,16 @@ Item {
                       : root.stationName + " is offline. It must be online to receive the calibration "
                         + "command - check its power and WiFi, then try again."
                 color: Theme.textMid
+                font.family: Theme.fontSans
+                font.pixelSize: Theme.calibrationDialogBodySize
+                wrapMode: Text.WordWrap
+            }
+
+            Text {
+                objectName: "calibrationDialogLastCalibration"
+                Layout.fillWidth: true
+                text: root.lastCalibrationText()
+                color: root.lastCalibration && root.lastCalibration.success === false ? Theme.warn : Theme.textMid
                 font.family: Theme.fontSans
                 font.pixelSize: Theme.calibrationDialogBodySize
                 wrapMode: Text.WordWrap

@@ -1,3 +1,4 @@
+#include <QSignalSpy>
 #include <QTest>
 
 #include "restapi/ClimateStationsRestClient.h"
@@ -22,6 +23,19 @@ private slots:
         QCOMPARE(stations.first().temperatureC, 22.4);
         QCOMPARE(stations.first().co2Ppm, 612);
         QCOMPARE(stations.first().humidityPct, 58);
+        QCOMPARE(stations.first().readingTime,
+                 QDateTime(QDate(2026, 8, 9), QTime(12, 0), QTimeZone::UTC));
+    }
+
+    void parsesReadingTimeWithNumericOffset()
+    {
+        const QByteArray json = R"([
+            {"room": "bedroom", "time": "2026-08-09T14:00:00+02:00", "co2_ppm": 500,
+             "temperature_celsius": 20.1, "humidity_percent": 50.0}
+        ])";
+
+        QCOMPARE(ClimateStationsRestClient::parseLatestResponse(json).first().readingTime.toUTC(),
+                 QDateTime(QDate(2026, 8, 9), QTime(12, 0), QTimeZone::UTC));
     }
 
     void parsesMultipleRooms()
@@ -61,6 +75,17 @@ private slots:
              "temperature_celsius": 22.4, "humidity_percent": 58.3}])";
 
         QVERIFY(!ClimateStationsRestClient::parseLatestResponse(json).first().online);
+    }
+
+    void fetchWithoutConfiguredUrlReportsFailure()
+    {
+        // RESTAPI_URL unset must show as "API OFFLINE", not as silence.
+        ClimateStationsRestClient client{RestApiConfig{}};
+        QSignalSpy failed{&client, &ClimateStationsRestClient::fetchFailed};
+
+        client.fetchLatest();
+
+        QCOMPARE(failed.count(), 1);
     }
 };
 

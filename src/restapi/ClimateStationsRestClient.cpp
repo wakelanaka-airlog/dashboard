@@ -3,11 +3,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QNetworkReply>
-#include <QNetworkRequest>
+#include <QNetworkAccessManager>
 #include <QStringList>
 #include <QUrl>
 #include <utility>
+
+#include "RestApiRequest.h"
 
 namespace
 {
@@ -32,23 +33,15 @@ ClimateStationsRestClient::ClimateStationsRestClient(RestApiConfig config, QObje
 void ClimateStationsRestClient::fetchLatest()
 {
     if (!m_config.isValid())
-        return;
-
-    QNetworkRequest request{QUrl(m_config.baseUrl + QStringLiteral("/rooms/latest"))};
-    if (!m_config.apiKey.isEmpty())
-        request.setRawHeader("X-API-Key", m_config.apiKey.toUtf8());
-
-    QNetworkReply* reply = m_networkManager->get(request);
-    connect(reply, &QNetworkReply::finished, this, [this, reply]
     {
-        reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError)
-        {
-            qWarning() << "ClimateStationsRestClient: GET /rooms/latest failed:" << reply->errorString();
-            return;
-        }
-        emit stationsFetched(parseLatestResponse(reply->readAll()));
-    });
+        emit fetchFailed();
+        return;
+    }
+
+    RestApiRequest::get(
+        *m_networkManager, RestApiRequest::build(m_config, {QStringLiteral("rooms"), QStringLiteral("latest")}), this,
+        [this](const QByteArray& body) { emit stationsFetched(parseLatestResponse(body)); },
+        [this] { emit fetchFailed(); });
 }
 
 QVector<ClimateStation> ClimateStationsRestClient::parseLatestResponse(const QByteArray& json)
@@ -75,6 +68,8 @@ QVector<ClimateStation> ClimateStationsRestClient::parseLatestResponse(const QBy
         station.temperatureC = object.value(QStringLiteral("temperature_celsius")).toDouble();
         station.co2Ppm = object.value(QStringLiteral("co2_ppm")).toInt();
         station.humidityPct = qRound(object.value(QStringLiteral("humidity_percent")).toDouble());
+        station.readingTime =
+            QDateTime::fromString(object.value(QStringLiteral("time")).toString(), Qt::ISODateWithMs);
         station.online = false;
         stations.append(station);
     }

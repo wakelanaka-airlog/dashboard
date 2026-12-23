@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtCharts
 
 Rectangle {
     id: root
@@ -142,7 +141,7 @@ Rectangle {
                         objectName: "historyCurrentCo2"
                         Layout.alignment: Qt.AlignRight
                         text: root.co2Ppm + " ppm"
-                        color: root.co2Ppm >= Theme.co2WarnThreshold ? Theme.warn : Theme.textHi
+                        color: Theme.co2Color(root.co2Ppm)
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.historyCurrentValueSize
                         font.weight: Font.Bold
@@ -160,7 +159,7 @@ Rectangle {
                         objectName: "historyCurrentHumidity"
                         Layout.alignment: Qt.AlignRight
                         text: root.humidityPct.toFixed(0) + "%"
-                        color: Theme.textHi
+                        color: Theme.humidityColor(root.humidityPct)
                         font.family: Theme.fontMono
                         font.pixelSize: Theme.historyCurrentValueSize
                         font.weight: Font.Bold
@@ -294,106 +293,12 @@ Rectangle {
                     }
                 }
 
-                ChartView {
-                    id: chartView
-                    objectName: "historyChartView"
+                HistoryChart {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    backgroundColor: "transparent"
-                    legend.visible: false
-                    antialiasing: true
-
-                    readonly property var points: root.controller ? root.controller.points : []
-                    readonly property int metricIndex: root.selectedMetricIndex
-                    readonly property bool isMultiDayRange: root.controller && root.controller.selectedRangeIndex >= 1
-
-                    DateTimeAxis {
-                        id: axisTime
-                        format: chartView.isMultiDayRange ? "dd.MM" : "hh:mm"
-                        labelsColor: Theme.textLow
-                        labelsFont.family: Theme.fontMono
-                        labelsFont.pixelSize: Theme.historyAxisLabelSize
-                        gridLineColor: Theme.stroke
-                        lineVisible: false
-                    }
-                    ValueAxis {
-                        id: axisValue
-                        min: chartView.metricIndex === 0
-                            ? (chartView.points.length > 0 ? Math.floor(root.controller.minValue - 2) : 10)
-                            : 0
-                        max: chartView.metricIndex === 0
-                            ? (chartView.points.length > 0 ? Math.ceil(root.controller.maxValue + 2) : 30)
-                            : (chartView.metricIndex === 1 ? 1400 : 100)
-                        labelFormat: "%.0f"
-                        labelsColor: Theme.textLow
-                        labelsFont.family: Theme.fontMono
-                        labelsFont.pixelSize: Theme.historyAxisLabelSize
-                        gridLineColor: Theme.stroke
-                        lineVisible: false
-                    }
-
-                    SplineSeries {
-                        id: valueSeries
-                        objectName: "historyValueSeries"
-                        axisX: axisTime
-                        axisY: axisValue
-                        color: chartView.metricIndex === 0 ? Theme.accent
-                            : (chartView.metricIndex === 1 ? Theme.warn : Theme.wet)
-                        width: 2.5
-
-                        onHovered: (point, state) => {
-                            if (!state) {
-                                hoverOverlay.hide()
-                                return
-                            }
-
-                            const pos = chartView.mapToPosition(point, valueSeries)
-                            hoverOverlay.show(pos.x, pos.y, root.formatStatValue(point.y),
-                                Qt.formatDateTime(new Date(point.x), "dd.MM.yyyy hh:mm"))
-                        }
-                    }
-
-                    ChartHoverOverlay {
-                        id: hoverOverlay
-                        anchors.fill: parent
-                        accentColor: valueSeries.color
-                        plotTop: chartView.plotArea.top
-                        plotHeight: chartView.plotArea.height
-                        boundsWidth: chartView.width
-                    }
-
-                    function rebuild() {
-                        valueSeries.clear();
-
-                        axisTime.min = new Date(root.controller.axisMinMs);
-                        axisTime.max = new Date(root.controller.axisMaxMs);
-                        axisTime.tickCount = root.controller.axisTickCount;
-
-                        if (points.length === 0)
-                            return;
-
-                        for (let i = 0; i < points.length; i++) {
-                            const p = points[i];
-                            let value;
-                            switch (metricIndex) {
-                                case 0:
-                                    value = p.temperatureC;
-                                    break;
-                                case 1:
-                                    value = p.co2Ppm;
-                                    break;
-                                default:
-                                    value = p.humidityPct;
-                                    break;
-                            }
-                            valueSeries.append(p.timestampMs, value);
-                        }
-                    }
-
-                    onPointsChanged: rebuild()
-                    onMetricIndexChanged: rebuild()
-                    onIsMultiDayRangeChanged: rebuild()
-                    Component.onCompleted: rebuild()
+                    controller: root.controller
+                    metricIndex: root.selectedMetricIndex
+                    formatValue: root.formatStatValue
                 }
             }
         }

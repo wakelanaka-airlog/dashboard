@@ -16,11 +16,11 @@ QString StationLiveness::formatLastSeenText(const QDateTime& lastSeen, const QDa
 QVector<ClimateStation> StationLiveness::applyLiveness(QVector<ClimateStation> stations,
                                                        const QHash<QString, bool>& onlineByRoom,
                                                        const QHash<QString, QDateTime>& lastSeenByRoom,
-                                                       const QDateTime& now)
+                                                       const bool brokerConnected, const QDateTime& now)
 {
     for (ClimateStation& station : stations)
     {
-        station.online = onlineByRoom.value(station.location, false);
+        station.online = brokerConnected && onlineByRoom.value(station.location, false);
         station.lastSeenText = formatLastSeenText(lastSeenByRoom.value(station.location), now);
     }
     return stations;

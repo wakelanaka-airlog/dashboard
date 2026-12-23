@@ -32,6 +32,11 @@ public:
 
     static void handleMessage(mosquitto* mosq, void* userData, const mosquitto_message* message);
 
+    // Losing the broker forgets every room's online/offline status (kept
+    // lastSeen): after a reconnect a room is online only once the broker
+    // re-sends its retained status.
+    static void handleDisconnect(mosquitto* mosq, void* userData, int resultCode);
+
     // Publishes the target (QoS 1, never retained - a retained command would
     // re-run on every node reconnect). False if not connected or invalid.
     bool sendCalibrationCommand(const QString& room, int targetCo2Ppm) override;
@@ -45,7 +50,6 @@ signals:
 
 private:
     static void handleConnect(mosquitto* mosq, void* userData, int resultCode);
-    static void handleDisconnect(mosquitto* mosq, void* userData, int resultCode);
     static void handleLog(mosquitto* mosq, void* userData, int level, const char* str);
 
     void setOnline(bool online);

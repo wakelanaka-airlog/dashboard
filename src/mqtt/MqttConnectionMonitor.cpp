@@ -129,7 +129,10 @@ void MqttConnectionMonitor::handleDisconnect(mosquitto* mosq, void* userData, co
     Q_UNUSED(mosq)
     auto* self = static_cast<MqttConnectionMonitor*>(userData);
     qWarning() << "MqttConnectionMonitor: disconnected from MQTT broker:" << mosquitto_strerror(resultCode);
-    QMetaObject::invokeMethod(self, [self] { self->setOnline(false); });
+    QMetaObject::invokeMethod(self, [self] {
+        self->m_onlineByRoom.clear();
+        self->setOnline(false);
+    });
 }
 
 void MqttConnectionMonitor::handleLog(mosquitto* mosq, void* userData, const int level, const char* str)

@@ -57,6 +57,23 @@ private slots:
         QVERIFY(monitor.lastSeenByRoom().contains(QStringLiteral("living_room")));
     }
 
+    void disconnectForgetsRoomStatusButKeepsLastSeen()
+    {
+        // After a reconnect a room only counts as online again once the
+        // broker re-sends its retained status - not from the stale entry.
+        MqttConnectionMonitor monitor{MqttBrokerConfig{}};
+        const QByteArray topic = "wakelanaka-airlog/air-node/living_room/status";
+        const QByteArray payload = "online";
+        const mosquitto_message message = toMessage(topic, payload);
+        MqttConnectionMonitor::handleMessage(nullptr, &monitor, &message);
+
+        MqttConnectionMonitor::handleDisconnect(nullptr, &monitor, 0);
+
+        QVERIFY(monitor.onlineByRoom().isEmpty());
+        QVERIFY(monitor.lastSeenByRoom().contains(QStringLiteral("living_room")));
+        QVERIFY(!monitor.online());
+    }
+
     void handleMessageOnStatusTopicWithOfflinePayloadRecordsOffline()
     {
         MqttConnectionMonitor monitor{MqttBrokerConfig{}};

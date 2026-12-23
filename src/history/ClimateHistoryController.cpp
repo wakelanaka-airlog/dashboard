@@ -6,10 +6,13 @@
 #include <QVariantMap>
 
 #include "ClimateHistoryStats.h"
+#include "HistoryValueAxis.h"
 
 namespace
 {
-    constexpr int kHistoryLimit = 500;
+    // Above the REST API's ~600 buckets per range (hub/restapi
+    // HISTORY_TARGET_POINTS), which time_bucket() alignment can exceed by one.
+    constexpr int kHistoryLimit = 1000;
     constexpr int kPollIntervalMs = 20000;
 }
 
@@ -21,6 +24,7 @@ ClimateHistoryController::ClimateHistoryController(RestApiConfig restConfig, QOb
             [this](QVector<ClimateHistoryPoint> points)
             {
                 m_points = std::move(points);
+                updateDerivedData();
                 emit pointsChanged();
                 emit statsChanged();
             });
@@ -73,39 +77,44 @@ void ClimateHistoryController::selectMetric(const int metricIndex)
     if (m_selectedMetricIndex == metricIndex)
         return;
     m_selectedMetricIndex = metricIndex;
+    updateMetricData();
     emit selectedMetricIndexChanged();
     emit statsChanged();
 }
 
 QVariantList ClimateHistoryController::points() const
 {
-    QVariantList list;
-    list.reserve(m_points.size());
-    for (const ClimateHistoryPoint& point : m_points)
-    {
-        QVariantMap map;
-        map[QStringLiteral("timestampMs")] = point.time.toMSecsSinceEpoch();
-        map[QStringLiteral("temperatureC")] = point.temperatureC;
-        map[QStringLiteral("co2Ppm")] = point.co2Ppm;
-        map[QStringLiteral("humidityPct")] = point.humidityPct;
-        list.append(map);
-    }
-    return list;
+    return m_pointsList;
 }
 
 double ClimateHistoryController::minValue() const
 {
-    return ClimateHistoryStats::forMetric(HistoryMetricUtil::fromIndex(m_selectedMetricIndex), m_points).min;
+    return m_stats.min;
 }
 
 double ClimateHistoryController::maxValue() const
 {
-    return ClimateHistoryStats::forMetric(HistoryMetricUtil::fromIndex(m_selectedMetricIndex), m_points).max;
+    return m_stats.max;
 }
 
 double ClimateHistoryController::avgValue() const
 {
-    return ClimateHistoryStats::forMetric(HistoryMetricUtil::fromIndex(m_selectedMetricIndex), m_points).avg;
+    return m_stats.avg;
+}
+
+double ClimateHistoryController::valueAxisMin() const
+{
+    return m_valueAxis.min;
+}
+
+double ClimateHistoryController::valueAxisMax() const
+{
+    return m_valueAxis.max;
+}
+
+double ClimateHistoryController::valueAxisTickInterval() const
+{
+    return m_valueAxis.tickInterval;
 }
 
 double ClimateHistoryController::axisMinMs() const
@@ -138,4 +147,34 @@ void ClimateHistoryController::refresh()
     m_axisMaxMs = end.toMSecsSinceEpoch();
     emit axisChanged();
     m_restClient.fetchHistory(m_room, start, end, kHistoryLimit);
+}
+
+void ClimateHistoryController::updateDerivedData()
+{
+    m_pointsList.clear();
+    m_pointsList.reserve(m_points.size());
+    for (const ClimateHistoryPoint& point : m_points)
+    {
+        QVariantMap map;
+        map[QStringLiteral("timestampMs")] = point.time.toMSecsSinceEpoch();
+        map[QStringLiteral("temperatureC")] = point.temperatureC.avg;
+        map[QStringLiteral("temperatureMinC")] = point.temperatureC.min;
+        map[QStringLiteral("temperatureMaxC")] = point.temperatureC.max;
+        map[QStringLiteral("co2Ppm")] = point.co2Ppm.avg;
+        map[QStringLiteral("co2MinPpm")] = point.co2Ppm.min;
+        map[QStringLiteral("co2MaxPpm")] = point.co2Ppm.max;
+        map[QStringLiteral("humidityPct")] = point.humidityPct.avg;
+        map[QStringLiteral("humidityMinPct")] = point.humidityPct.min;
+        map[QStringLiteral("humidityMaxPct")] = point.humidityPct.max;
+        map[QStringLiteral("sampleCount")] = point.sampleCount;
+        m_pointsList.append(map);
+    }
+    updateMetricData();
+}
+
+void ClimateHistoryController::updateMetricData()
+{
+    const HistoryMetric metric = HistoryMetricUtil::fromIndex(m_selectedMetricIndex);
+    m_stats = ClimateHistoryStats::forMetric(metric, m_points);
+    m_valueAxis = HistoryValueAxis::forStats(metric, m_stats, !m_points.isEmpty());
 }

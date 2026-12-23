@@ -1,5 +1,6 @@
 #include "ClimateHistoryRestClient.h"
 
+#include <algorithm>
 #include <utility>
 
 #include <QDebug>
@@ -7,10 +8,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
-#include <QNetworkReply>
-#include <QNetworkRequest>
-#include <QUrl>
 #include <QUrlQuery>
+
+#include "RestApiRequest.h"
 
 ClimateHistoryRestClient::ClimateHistoryRestClient(RestApiConfig config, QObject* parent)
     : QObject(parent)
@@ -25,28 +25,29 @@ void ClimateHistoryRestClient::fetchHistory(const QString& room, const QDateTime
     if (!m_config.isValid() || room.isEmpty())
         return;
 
-    QUrl url(m_config.baseUrl + QStringLiteral("/rooms/") + room + QStringLiteral("/history"));
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("start"), start.toUTC().toString(Qt::ISODate));
     query.addQueryItem(QStringLiteral("end"), end.toUTC().toString(Qt::ISODate));
     query.addQueryItem(QStringLiteral("limit"), QString::number(limit));
-    url.setQuery(query);
 
-    QNetworkRequest request{url};
-    if (!m_config.apiKey.isEmpty())
-        request.setRawHeader("X-API-Key", m_config.apiKey.toUtf8());
+    // A failed fetch keeps the chart as it is; the next poll retries.
+    RestApiRequest::get(
+        *m_networkManager,
+        RestApiRequest::build(m_config, {QStringLiteral("rooms"), room, QStringLiteral("history")}, query), this,
+        [this](const QByteArray& body) { emit historyFetched(parseHistoryResponse(body)); }, [] {});
+}
 
-    QNetworkReply* reply = m_networkManager->get(request);
-    connect(reply, &QNetworkReply::finished, this, [this, reply]
+namespace
+{
+    // `<field>` is the bucket average, `<field>_min`/`<field>_max` the true
+    // extremes. Without the extremes (older REST API) they fall back to the
+    // average.
+    HistoryBucketValue bucketValue(const QJsonObject& object, const QString& field)
     {
-        reply->deleteLater();
-        if (reply->error() != QNetworkReply::NoError)
-        {
-            qWarning() << "ClimateHistoryRestClient: GET" << reply->url() << "failed:" << reply->errorString();
-            return;
-        }
-        emit historyFetched(parseHistoryResponse(reply->readAll()));
-    });
+        const double avg = object.value(field).toDouble();
+        return {avg, object.value(field + QStringLiteral("_min")).toDouble(avg),
+                object.value(field + QStringLiteral("_max")).toDouble(avg)};
+    }
 }
 
 QVector<ClimateHistoryPoint> ClimateHistoryRestClient::parseHistoryResponse(const QByteArray& json)
@@ -70,9 +71,10 @@ QVector<ClimateHistoryPoint> ClimateHistoryRestClient::parseHistoryResponse(cons
 
         ClimateHistoryPoint point;
         point.time = time;
-        point.temperatureC = object.value(QStringLiteral("temperature_celsius")).toDouble();
-        point.co2Ppm = object.value(QStringLiteral("co2_ppm")).toInt();
-        point.humidityPct = object.value(QStringLiteral("humidity_percent")).toDouble();
+        point.temperatureC = bucketValue(object, QStringLiteral("temperature_celsius"));
+        point.co2Ppm = bucketValue(object, QStringLiteral("co2_ppm"));
+        point.humidityPct = bucketValue(object, QStringLiteral("humidity_percent"));
+        point.sampleCount = std::max(1, object.value(QStringLiteral("sample_count")).toInt(1));
         points.append(point);
     }
     return points;
